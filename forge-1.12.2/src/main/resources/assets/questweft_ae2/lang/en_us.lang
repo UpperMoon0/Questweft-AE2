@@ -22,3 +22,5 @@ ftbquests.task.questweft_ae2.cell_percent=AE2 · Basic cell utilization (%)
 ftbquests.task.questweft_ae2.patterns=AE2 · Patterns for item
 ftbquests.task.questweft_ae2.devices=AE2 · Active network nodes
 ftbquests.task.questweft_ae2.assembly=AE2 · Molecular assembler crafts
+ftbquests.task.questweft_ae2.imported_items=AE2 · Items imported (last 20 ticks)
+ftbquests.task.questweft_ae2.exported_items=AE2 · Items exported (last 20 ticks)

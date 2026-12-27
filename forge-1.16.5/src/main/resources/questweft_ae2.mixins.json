@@ -3,5 +3,9 @@
   "minVersion": "0.8",
   "package": "dev.nstut.questweft.ae2.mixin",
   "compatibilityLevel": "JAVA_8",
-  "mixins": ["AssemblerCompletion"]
+  "mixins": [
+    "AssemblerCompletion",
+    "ImportTraffic",
+    "ExportTraffic"
+  ]
 }

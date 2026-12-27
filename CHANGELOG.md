@@ -2,6 +2,8 @@
 
 ## 0.0.1 — Unreleased
 
+- Added gross item traffic objectives for Forge 1.12.2 and 1.16.5.
+
 - Added optional cell item filters for counts, byte totals and utilization across all four targets.
 - Added Forge 1.12.2 and 1.16.5 active network infrastructure, capacity and filtered pattern measurements.
 - Added Forge 1.12.2 and 1.16.5 committed crafting hooks and upstream bytecode checks.

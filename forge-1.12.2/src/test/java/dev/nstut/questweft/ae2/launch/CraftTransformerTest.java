@@ -35,4 +35,24 @@ public class CraftTransformerTest {
             assertEquals(1, reports);
         }
     }
+    @Test public void verifyBothDeviceHooksAgainstPinnedNodes() throws Exception {
+        for (String suffix : new String[]{"ImportBus", "ExportBus"}) {
+            String name = "appeng.parts.automation.Part" + suffix;
+            try (InputStream in = getClass().getResourceAsStream("/" + name.replace('.', '/') + ".class")) {
+                ClassWriter writer = new ClassWriter(0);
+                new ClassReader(in).accept(writer, 0);
+                byte[] original = writer.toByteArray();
+                CraftTransformer transformer = new CraftTransformer();
+                byte[] patched = transformer.transform(name, name, original);
+                assertNotSame(original, patched);
+                assertSame(patched, transformer.transform(name, name, patched));
+                ClassNode owner = new ClassNode();
+                new ClassReader(patched).accept(owner, 0);
+                for (MethodNode method : owner.methods) if (method.name.equals("importStuff") || method.name.equals("pushItemIntoTarget")) {
+                    new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier())
+                            .analyze(owner.name, method);
+                }
+            }
+        }
+    }
 }

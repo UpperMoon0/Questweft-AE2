@@ -110,6 +110,8 @@ public final class LegacyMetrics {
             if (key == null) return -1;
             return grid.<ICraftingGrid>getCache(ICraftingGrid.class).getCraftingFor(key, null, 0, tile.getWorld()).size();
         }, LegacyMetrics::network);
+        shared(event, "imported_items", g -> Traffic.read(g, PartImportBus.class));
+        shared(event, "exported_items", g -> Traffic.read(g, PartExportBus.class));
         shared(event, "online", g -> 1);
         shared(event, "devices", g -> count(g, m -> true));
         shared(event, "power", g -> (long)g.<IEnergyGrid>getCache(IEnergyGrid.class).getStoredPower());

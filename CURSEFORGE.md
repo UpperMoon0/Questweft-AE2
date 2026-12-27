@@ -6,6 +6,6 @@ Add 26 tasks to the FTB Quests editor. Choose a threshold and sustain it for as 
 
 The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its dependencies, and Applied Energistics 2 19.2.20 and GuideME 21.1.1. Install on both clients and servers.
 
-Forge builds target 1.12.2 and 1.16.5 with 24 tasks, and 1.20.1 with 26. Filter cells by type and count committed molecular assembler crafts. The two item traffic tasks require Minecraft 1.20.1 or 1.21.1. Check the version guide for matching dependencies and test status.
+Forge builds target 1.12.2, 1.16.5 and 1.20.1 with 26 tasks. Filter cells by type and count committed molecular assembler crafts. Measure gross import and export rates across all four builds. Check the version guide for matching dependencies and test status.
 
 [Setup and examples](https://github.com/UpperMoon0/Questweft-AE2) · [NsTut Discord](https://discord.gg/4vD9WuT2As)

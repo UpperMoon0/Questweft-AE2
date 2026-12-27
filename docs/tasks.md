@@ -10,10 +10,10 @@ Each column represents one loader build. See [dependency pins and testing status
 | `cells`, `cell_capacity`, `cell_used`, `cell_percent` | Yes | Yes | Yes | Yes |
 | `power`, `power_capacity`, `consumption` | Yes | Yes | Yes | Yes |
 | `cpu_count`, `cpu_bytes`, `coprocessors`, `jobs`, `assembly` | Yes | Yes | Yes | Yes |
-| `imported_items`, `exported_items` | No | No | Yes | Yes |
-| Total | 24 | 24 | 26 | 26 |
+| `imported_items`, `exported_items` | Yes | Yes | Yes | Yes |
+| Total | 26 | 26 | 26 | 26 |
 
-Both 26.x releases have only prerelease AE2 pins in the reviewed matrix. Legacy buses report active devices. Their transfer paths still need verified item hooks.
+Both 26.x releases have only prerelease AE2 pins in the reviewed matrix.
 
 ## For players
 
@@ -41,3 +41,11 @@ Bus traffic measures gross movement. A loop can satisfy that goal. Use assembler
 4. For an alternative milestone, use the core compound objective in a separate non-repeatable quest. Reference distinct task IDs and choose the required number of completed tasks. See [contracts and compound objectives](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/contracts.md).
 
 Test with a fresh team. Confirm that manual deposits leave operation progress unchanged. Craft once, reload the quest editor, then verify the output filter and window. Check the saved settings again after restarting the server.
+
+## Check a logistics line
+
+Choose `imported_items` for items entering the network or `exported_items` for items accepted by adjacent destinations. Leave the filter empty. Set minimum 64 and duration 1,200 to require at least 64 items per trailing second for one minute at 20 TPS. Link one powered endpoint per network.
+
+Each sample sums the previous 20 completed ticks from standard active devices. Simulations, rejected quantities, fluid transfers and manual deposits contribute zero. A removed or disconnected device stops contributing. History belongs to the device and network, and clears after server restart. The core's persisted operation windows apply separately to crafting orders.
+
+For a controlled test, isolate one exporter, disable autocrafting, put 64 items in network storage and leave space for only 7 in its destination. After the transfer, the export reading should peak at 7 and fall to zero once the window passes. Filling the destination before the test should keep the reading at zero. A return loop can generate real traffic repeatedly, so reserve progression rewards for committed crafting operations if duplication of credit matters.

@@ -47,3 +47,7 @@ On 15.4.12 and 19.2.20, `StorageImportStrategy.transfer` probes network capacity
 ## Filtering drive cells
 
 On Forge 1.12.2 and 1.16.5, the drive exposes handlers through `getCellArray`. A supported `ICellInventory` exposes the installed stack through `getItemStack`. The filter compares its registered item, so changing the stored contents leaves the selected type unchanged. Custom handlers without this inventory remain in the unfiltered count. On Forge 1.20.1 and NeoForge 1.21.1, `DriveBlockEntity.getCellItem` reads the server slot. The adapter pairs it with the live `getOriginalCellInventory` from the same index. Byte counters require a basic inventory.
+
+## Legacy bus movement
+
+Forge 1.12.2 `PartImportBus` and 1.16.5 `ImportBusPart` both use `importStuff`. The powered insert may return a remainder to retry through `IMEMonitor.injectItems`. Each call contributes only its accepted difference. Returning a spill to the source contributes zero. The export hook covers `pushItemIntoTarget` at the actual `InventoryAdaptor.addItems` call, excluding fit checks and direct crafting pushes. The transformer tests validate the pinned 1.12.2 instruction sequence and stack types. The 1.16.5 contract checks redirect descriptors and invocation counts.
