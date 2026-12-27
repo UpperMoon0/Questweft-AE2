@@ -4,10 +4,10 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 
 | Minecraft | Loader | Upstream tag and artifact | Questweft status |
 |---|---|---|---|
-| 1.12.2 | Forge | [rv6.stable.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/c483bd17f50957ac25e9af3b71a82845086ffe35) · [CurseForge 2747063](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/2747063) | No build |
-| 1.16.5 | Forge | [v8.4.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5) · [appeng:appliedenergistics2:8.4.7](https://modmaven.dev/appeng/appliedenergistics2/8.4.7/appliedenergistics2-8.4.7.jar) | No build |
-| 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | [Forge target](../forge-1.20.1/README.md), unit contracts passed |
-| 1.21.1 | NeoForge | [neoforge/v19.2.20](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ef54477d756dca07800904777b3b4b1f400f4bcb) · [7Ac6mXbf](https://modrinth.com/mod/ae2/version/7Ac6mXbf) | Development target, game acceptance pending |
+| 1.12.2 | Forge | [rv6.stable.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/c483bd17f50957ac25e9af3b71a82845086ffe35) · [CurseForge 2747063](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/2747063) | [Experimental adapter](../forge-1.12.2/README.md), game checks pending |
+| 1.16.5 | Forge | [v8.4.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5) · [appeng:appliedenergistics2:8.4.7](https://modmaven.dev/appeng/appliedenergistics2/8.4.7/appliedenergistics2-8.4.7.jar) | [Experimental adapter](../forge-1.16.5/README.md), game checks pending |
+| 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
+| 1.21.1 | NeoForge | [neoforge/v19.2.20](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ef54477d756dca07800904777b3b4b1f400f4bcb) · [7Ac6mXbf](https://modrinth.com/mod/ae2/version/7Ac6mXbf) | Network lifecycle tested, crafting acceptance pending |
 | 26.1.2 | NeoForge | [v26.1.16-beta](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/4ea851c222e180dbd2ab30f47bf9c329a8813bd8) · [7Si4j5q4](https://modrinth.com/mod/ae2/version/7Si4j5q4), prerelease only | No build |
 | 26.2 | NeoForge | [v26.2.1-alpha](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ab5c88d17586c071a80991b45b3d7834f4aad189) · [XC5aMAdH](https://modrinth.com/mod/ae2/version/XC5aMAdH), prerelease only | No build |
 

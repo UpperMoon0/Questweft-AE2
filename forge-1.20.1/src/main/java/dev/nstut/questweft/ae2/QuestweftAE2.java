@@ -1,0 +1,152 @@
+package dev.nstut.questweft.ae2;
+
+import appeng.api.networking.GridHelper;
+import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.crafting.ICraftingCPU;
+import appeng.api.networking.pathing.ControllerState;
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEItemKey;
+import appeng.blockentity.networking.WirelessAccessPointBlockEntity;
+import appeng.blockentity.storage.DriveBlockEntity;
+import appeng.me.cells.BasicCellInventory;
+import appeng.parts.automation.ExportBusPart;
+import appeng.parts.automation.ImportBusPart;
+import appeng.parts.p2p.P2PTunnelPart;
+import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Processing;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+
+import java.util.function.ToLongFunction;
+
+@Mod("questweft_ae2")
+public final class QuestweftAE2 {
+    public QuestweftAE2(FMLJavaModLoadingContext context) {
+        IEventBus bus = context.getModEventBus();
+        bus.addListener(this::setup);
+    }
+
+    private void setup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
+            grid("online", "redstone", g -> 1);
+            grid("controller", "comparator", g ->
+                    g.getPathingService().getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
+            grid("channels", "string", g -> Channels.used(g.getPathingService().getChannelMode(),
+                    g.getPathingService().getUsedChannels()));
+            Metrics.register("questweft_ae2:local_channels", "minecraft:item/string", (target, filter) -> {
+                if (!filter.isEmpty()) return -1;
+                var node = resolve(target);
+                if (node == null) return -1;
+                return Channels.free(node.getGrid().getPathingService().getChannelMode(),
+                        node.getMaxChannels(), node.getUsedChannels());
+            }, target -> target);
+            grid("devices", "redstone", g -> java.util.stream.StreamSupport.stream(g.getNodes().spliterator(), false).filter(IGridNode::isActive).count());
+            grid("cpu_count", "quartz", g -> g.getCraftingService().getCpus().size());
+            grid("cpu_bytes", "quartz", g -> g.getCraftingService().getCpus().stream()
+                    .mapToLong(ICraftingCPU::getAvailableStorage).max().orElse(0));
+            grid("coprocessors", "quartz", g -> g.getCraftingService().getCpus().stream()
+                    .mapToLong(ICraftingCPU::getCoProcessors).sum());
+            grid("jobs", "clock_00", g -> g.getCraftingService().getCpus().stream().filter(ICraftingCPU::isBusy).count());
+            filtered("item_stock", "iron_ingot", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).map(AEItemKey::of)
+                    .map(i -> g.getStorageService().getCachedInventory().get(i)).orElse(-1L));
+            filtered("fluid_stock", "water_bucket", (g, id) -> BuiltInRegistries.FLUID.getOptional(id).map(AEFluidKey::of)
+                    .map(f -> g.getStorageService().getCachedInventory().get(f)).orElse(-1L));
+            filtered("patterns", "paper", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).map(AEItemKey::of)
+                    .map(i -> (long) g.getCraftingService().getCraftingFor(i).size()).orElse(-1L));
+            grid("power", "redstone", g -> (long) g.getEnergyService().getStoredPower());
+            grid("power_capacity", "redstone", g -> (long) g.getEnergyService().getMaxStoredPower());
+            grid("consumption", "redstone", g -> (long) (1000 * g.getEnergyService().getAvgPowerUsage()));
+            grid("wireless", "ender_pearl", g -> g.getActiveMachines(WirelessAccessPointBlockEntity.class).size());
+            grid("importers", "hopper", g -> g.getActiveMachines(ImportBusPart.class).size());
+            grid("exporters", "hopper", g -> g.getActiveMachines(ExportBusPart.class).size());
+            grid("p2p", "ender_eye", g -> {
+                long linked = 0;
+                for (var n : g.getNodes()) {
+                    if (n.isActive() && n.getOwner() instanceof P2PTunnelPart<?> part && part.isOutput()) {
+                        var input = part.getInput();
+                        if (input != null && input.isActive()) linked++;
+                    }
+                }
+                return linked;
+            });
+            for (var key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
+                grid(key, "amethyst_shard", g -> cells(g, key));
+        });
+    }
+
+    private static IGridNode resolve(BlockEntity target) {
+        if (!(target.getLevel() instanceof ServerLevel level) || target.isRemoved()
+                || level.getChunkSource().getChunkNow(target.getBlockPos().getX() >> 4,
+                        target.getBlockPos().getZ() >> 4) == null) return null;
+        IGridNode result = null;
+        for (var side : Direction.values()) {
+            var node = GridHelper.getExposedNode(level, target.getBlockPos(), side);
+            if (node == null) continue;
+            // A multipart bridge can expose separate grids on different faces.
+            if (result != null && result != node) return null;
+            result = node;
+        }
+        return result != null && result.isActive() ? result : null;
+    }
+
+    private static long cells(IGrid grid, String key) {
+        long count = 0, capacity = 0, used = 0;
+        for (var drive : grid.getActiveMachines(DriveBlockEntity.class)) {
+            for (int i = 0; i < drive.getCellCount(); i++) {
+                var cell = drive.getOriginalCellInventory(i);
+                if (cell == null) continue;
+                count++;
+                if (cell instanceof BasicCellInventory basic) {
+                    capacity += basic.getTotalBytes();
+                    used += basic.getUsedBytes();
+                }
+            }
+        }
+        return switch (key) {
+            case "cells" -> count;
+            case "cell_used" -> used;
+            case "cell_capacity" -> capacity;
+            default -> TickSamples.percent(used, capacity);
+        };
+    }
+
+    private final TickSamples<IGrid> samples = new TickSamples<>();
+
+    private static IGrid networkIdentity(BlockEntity target) {
+        var node = resolve(target);
+        return node == null ? null : node.getGrid();
+    }
+
+    private void grid(String name, String icon, ToLongFunction<IGrid> read) {
+        Metrics.register("questweft_ae2:" + name, "minecraft:item/" + icon, (target, filter) -> {
+            if (!filter.isEmpty()) return -1;
+            var node = resolve(target);
+            if (node == null) return -1;
+            var grid = node.getGrid();
+            return samples.get(grid, node.getLevel().getGameTime(), name, () -> read.applyAsLong(grid));
+        }, QuestweftAE2::networkIdentity);
+    }
+
+    private interface Filtered {
+        long read(IGrid network, ResourceLocation id);
+    }
+
+    private void filtered(String name, String icon, Filtered read) {
+        Metrics.register("questweft_ae2:" + name, "minecraft:item/" + icon, (target, filter) -> {
+            var id = ResourceLocation.tryParse(filter);
+            var node = resolve(target);
+            if (node == null || id == null) return -1;
+            var grid = node.getGrid();
+            return samples.get(grid, node.getLevel().getGameTime(), name + "/" + id, () -> read.read(grid, id));
+        }, QuestweftAE2::networkIdentity);
+    }
+}

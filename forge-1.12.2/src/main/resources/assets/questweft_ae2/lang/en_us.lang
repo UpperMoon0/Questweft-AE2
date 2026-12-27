@@ -1,0 +1,11 @@
+ftbquests.task.questweft_ae2.online=AE2 · ME network online
+ftbquests.task.questweft_ae2.devices=AE2 · Network nodes
+ftbquests.task.questweft_ae2.power=AE2 · Stored power (AE)
+ftbquests.task.questweft_ae2.power_capacity=AE2 · Power capacity (AE)
+ftbquests.task.questweft_ae2.consumption=AE2 · Smoothed drain (milli-AE/t)
+ftbquests.task.questweft_ae2.cpu_count=AE2 · Active crafting CPUs
+ftbquests.task.questweft_ae2.cpu_bytes=AE2 · Largest crafting CPU (bytes)
+ftbquests.task.questweft_ae2.coprocessors=AE2 · Total crafting co-processors
+ftbquests.task.questweft_ae2.jobs=AE2 · Busy crafting CPUs
+ftbquests.task.questweft_ae2.item_stock=AE2 · Stored items
+ftbquests.task.questweft_ae2.fluid_stock=AE2 · Stored fluid (mB)

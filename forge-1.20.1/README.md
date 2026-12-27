@@ -1,0 +1,18 @@
+# Questweft AE2 for Forge 1.20.1
+
+Install Questweft core 0.0.1 for Forge, its required FTB mods, Architectury, GuideME 20.1.7 and Applied Energistics 2 15.4.12. Use the Forge 47.4.21 target and matching loader artifacts on both sides.
+
+The main task reference also applies here. Bind one loaded ME Drive, select the online network task, leave Filter blank and set threshold 1 and duration 12000 for ten minutes at 20 TPS. For iron stock, use item_stock with minecraft:iron_ingot, threshold 10000 and duration 0. Multiple linked anchors on one grid share one reading. Local channel availability remains per node.
+
+The assembly task uses the first occupied crafting slot and the actual crafting recipe ID from the 15.4.12 pattern. A version-specific Mixin captures these before AE2 can clear the plan and records the operation after the remainder loop. This covers molecular assembler operations, including subcrafts. External processing jobs and imports cannot earn this credit. An ASM test checks the order of calls in the pinned dependency. Test newer AE2 versions against this contract before deploying them.
+
+Build with JDK 17 and the parent wrapper from this directory. The core must already be published to the chosen Maven repository.
+
+```sh
+../gradlew build
+../gradlew build -PquestweftMaven="file://$HOME/.m2/repository"
+```
+
+## Verification
+
+The Forge storage pack GameTest runs AE2 and Refined Storage together on the server. It powers two independent networks for each adapter, verifies that three linked anchors count as two networks, and removes the primary drive to check that stale progress clears. The test covers live network detection. Successful autocraft execution and the client editor still need separate in-game checks.
