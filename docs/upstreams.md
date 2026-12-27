@@ -1,0 +1,31 @@
+# Questweft AE2 compatibility
+
+This matrix tracks reviewed upstream source and binary availability. An upstream release alone does not establish Questweft support. Only the 1.21.1 adapter is implemented. No runtime compatibility is claimed beyond game testing.
+
+| Minecraft | Loader | Upstream tag and artifact | Questweft status |
+|---|---|---|---|
+| 1.12.2 | Forge | [rv6.stable.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/c483bd17f50957ac25e9af3b71a82845086ffe35) · [CurseForge 2747063](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/2747063) | No build |
+| 1.16.5 | Forge | [v8.4.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5) · [appeng:appliedenergistics2:8.4.7](https://modmaven.dev/appeng/appliedenergistics2/8.4.7/appliedenergistics2-8.4.7.jar) | No build |
+| 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | No build |
+| 1.21.1 | NeoForge | [neoforge/v19.2.20](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ef54477d756dca07800904777b3b4b1f400f4bcb) · [7Ac6mXbf](https://modrinth.com/mod/ae2/version/7Ac6mXbf) | Development target, game acceptance pending |
+| 26.1.2 | NeoForge | [v26.1.16-beta](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/4ea851c222e180dbd2ab30f47bf9c329a8813bd8) · [7Si4j5q4](https://modrinth.com/mod/ae2/version/7Si4j5q4), prerelease only | No build |
+| 26.2 | NeoForge | [v26.2.1-alpha](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ab5c88d17586c071a80991b45b3d7834f4aad189) · [XC5aMAdH](https://modrinth.com/mod/ae2/version/XC5aMAdH), prerelease only | No build |
+
+## AE2 source notes
+
+
+Paths below are relative to src/main/java/appeng. References describe observable behavior, without importing source.
+
+* **1.12.2 and 1.16.5** — me/Grid.java, me/GridNode.java and me/cache/{PathGridCache,EnergyGridCache,GridStorageCache,CraftingGridCache}.java expose class-indexed machine sets, node activation, controller state, getChannelsInUse, per-channel monitors and CPUs. Caches handle add/remove and split/join. The node's player ID belongs to AE2's ID system. Resolve it before comparing UUIDs and require authorized binding when attribution is unclear.
+* **1.20.1, 1.21.1 and both 26 releases** — me/Grid.java fans node changes to services. api/networking/IGridNode.java checks power, boot and channel requirements for active nodes. me/service/{PathingService,EnergyService,StorageService,CraftingService}.java expose grid channels, controller state, inventory by AEKey, patterns and CPUs. getCachedInventory refreshes stale stacks, so share a read per grid and avoid retaining its mutable counter. getCpus filters inactive or destroyed clusters. Use a bound node for local used/max channels. GridNode tracks path bottlenecks and infinite-channel mode. Summing cable capacities double counts routes. Inspect me/service/P2PService.java by frequency, tunnel type and active endpoints. blockentity/networking/WirelessAccessPointBlockEntity.java separates client flags from server status and derives range from boosters.
+* **Energy and capacity** — Both generations smooth drain exponentially in EnergyGridCache or EnergyService. getAvgPowerUsage measures an average in AE/t, unsuitable for exact cumulative consumption. Use cell byte accounting from me/storage/AbstractCellInventory.java or me/cells/BasicCellInventory.java. Modern bytes include per-type overhead plus rounded key-specific amounts. External storage and creative cells need separate categories.
+* **Job completion** — me/cluster/implementations/CraftingCPUCluster.java in the legacy versions reduces finalOutput on actual input and calls completeJob at lines 425 and 390 respectively (method definitions). Modern crafting/execution/CraftingCpuLogic.java defines finishJob at lines 325, 331, 336 and 336 respectively. Capture the success branch only, before clearing the job. Deduplicate by persisted CraftingLink.getCraftingID (String legacy, UUID modern). Modern insert caps amounts to waitingFor, ignores simulation for progress, and can finish even if the requester accepts no output. A completed job proves neither delivery nor that an external machine manufactured its inputs.
+* **Verified assembly** — tile/crafting/TileMolecularAssembler.java:458 and MolecularAssemblerTileEntity.java:394, then blockentity/crafting/MolecularAssemblerBlockEntity.java:433/430/426/426 have the output computation in the working tick. Capture plan identity before pushOut can clear it, emit only after actual input consumption. Preview calls and retries pushing the buffered output from slot nine do not qualify. Bind recipe-specific claims to verified recipe execution, and use separate machine evidence for external processing. ImportBusPart and ExportBusPart delegate transfers on modern versions. Count executed accepted quantities at the strategy boundary. Operation budgets scale by key and can round up.
+
+### Adapter hook
+
+The 19.2.20 molecular assembler bytecode calls CraftingEvent.fireAutoCraftingEvent before publishing output. Its event uses a fake player without the bound machine, so the mixin captures the encoded recipe at that invocation. It reports at AEItemKey.of after both remainder write sites. AssemblerContractTest checks those ordered calls against the pinned jar.
+
+## Acceptance still needed
+
+In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost. No game or build acceptance has been performed by this source audit.

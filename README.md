@@ -1,1 +1,73 @@
 # Questweft AE2
+\n![Project mark](mark.svg)
+
+Make an ME network part of the quest. Ask teams to keep a 64K crafting CPU online, route channels, or keep their drives below 80% utilization.
+
+[Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-AE2/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+
+## Installation
+
+This development target uses Minecraft 1.21.1, Java 21 and NeoForge 21.1.240. Install the same mods on server and clients.
+
+- [Questweft](https://github.com/UpperMoon0/Questweft) 0.0.1 and this integration
+- Applied Energistics 2 19.2.20 and GuideME 21.1.1
+- FTB Quests 2101.1.42, FTB Library 2101.1.41, FTB Teams 2101.1.12 and Architectury API 13.0.11
+
+## Authoring
+
+1. As an operator, run `/questweft bind Alex 120 64 -40` in the network's dimension. Substitute a team member and the coordinates of an active ME drive or controller with a single exposed node. Binding replaces the team's previous target. Use `/questweft unbind Alex` to clear it.
+2. In the FTB Quests editor, add a **AE2** task. Choose a minimum, maximum or exact threshold and duration in server ticks. Zero duration requires a single matching reading.
+3. For **Stored items**, set the filter to `minecraft:iron_ingot`, minimum to 10,000 and duration to 1,200 ticks for one minute at 20 TPS. Set **Largest crafting CPU** to 65,536 bytes for 12,000 ticks to require a single 64K CPU for ten minutes.
+
+[Example task data](examples/tasks.snbt) shows the serialized fields for both tasks. If editing quest files offline, merge the task objects into a quest's tasks list and assign unique IDs.
+
+## Task reference
+
+Use the namespace `questweft_ae2`. Item stock and patterns require a registered item ID. Fluid stock requires a fluid ID such as `minecraft:water`. These keys match default components. All other filters may stay empty except where noted.
+
+| Task ID | Measurement |
+|---|---|
+| `assembly` | Completed molecular assembler operations |
+| `online` | ME network online |
+| `controller` | Formed ME controller |
+| `channels` | Channels used |
+| `local_channels` | Free channels on bound node |
+| `devices` | Active ME nodes |
+| `cpu_count` | Active crafting CPUs |
+| `cpu_bytes` | Largest crafting CPU (bytes) |
+| `coprocessors` | Total crafting co-processors |
+| `jobs` | Busy crafting CPUs |
+| `item_stock` | Stored items |
+| `fluid_stock` | Stored fluid (mB) |
+| `patterns` | Patterns for item |
+| `cells` | Installed ME cells |
+| `cell_capacity` | Basic cell capacity (bytes) |
+| `cell_used` | Used basic cell bytes |
+| `cell_percent` | Basic cell utilization (%) |
+| `power` | Stored power (AE) |
+| `power_capacity` | Power capacity (AE) |
+| `consumption` | Smoothed drain (milli-AE/t) |
+| `wireless` | Active wireless access points |
+| `p2p` | Linked P2P outputs |
+| `importers` | Active import buses |
+| `exporters` | Active export buses |
+
+Bind an active drive to measure all active ME drives on the grid. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Free channels refer to the bound node. Infinite channel mode disables both channel readings. Power and smoothed average drain truncate fractional units.
+
+Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
+
+### Count molecular assembler crafts
+
+Bind a molecular assembler directly. Choose **Molecular assembler crafts**, set the operation count to 100 and the output to `minecraft:stick`. A recipe making four sticks counts as one operation. The input field matches the first occupied slot in row-major order and accepts substitutions by their actual item ID. The recipe field matches the encoded crafting recipe ID. Blank fields accept any value.
+
+Only successfully assembled AE2 crafting patterns qualify. The hook runs after input remainders are committed. Buffer retries, previews, smelting, external processing and manual insertion earn no progress. A standalone assembler with a pattern can qualify independently of CPU jobs. Testing in a live game remains pending.
+
+## Troubleshooting
+
+Keep a team member online and the target loaded. Check power, the bound block and the exact filter ID. Missing targets, ambiguous networks and unknown filters cannot satisfy even a zero threshold. Gaps interrupt an unfinished sustained objective. After a split, the probe follows the bound block's network. Check the team's binding after replacing a machine.
+
+## Development
+
+Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_ae2-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
+
+MIT licensed. Upstream mods are separate dependencies.

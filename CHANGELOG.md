@@ -1,0 +1,6 @@
+# Changelog
+
+## 0.0.1 — Unreleased
+
+- Added 24 server-side AE2 measurement tasks for Minecraft 1.21.1 on NeoForge.
+- Added native FTB Quests configuration, localized task names and team-bound conditions through Questweft.

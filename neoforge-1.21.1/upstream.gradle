@@ -1,0 +1,10 @@
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    implementation 'maven.modrinth:ae2:7Ac6mXbf'
+    runtimeOnly 'maven.modrinth:guideme:21.1.1'
+}
