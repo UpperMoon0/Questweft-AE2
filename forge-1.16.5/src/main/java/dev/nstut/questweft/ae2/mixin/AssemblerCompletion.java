@@ -13,15 +13,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = MolecularAssemblerTileEntity.class, remap = false)
 abstract class AssemblerCompletion {
+    @Shadow private boolean forcePlan;
     @Shadow private ICraftingPatternDetails myPlan;
     @Shadow @Final private CraftingInventory craftingInv;
     @Unique private ResourceLocation questweft$recipe;
     @Unique private ItemStack questweft$first;
+    @Unique private boolean questweft$pushed;
 
     // The plan and input slots may be cleared during pushOut. Capture only a successful craft.
     @Inject(method = "tickingRequest", require = 1, allow = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraftforge/fml/hooks/BasicEventHooks;firePlayerCraftingEvent(Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/inventory/IInventory;)V"))
     private void questweft$capture(CallbackInfoReturnable<TickRateModulation> callback) {
+        questweft$pushed = forcePlan;
         questweft$recipe = null;
         questweft$first = null;
         if (myPlan == null || !myPlan.isCraftable()) return;
@@ -46,8 +49,13 @@ abstract class AssemblerCompletion {
         questweft$recipe = null;
         questweft$first = null;
         if (recipe != null && !output.isEmpty()) {
+            Object operation = new Object();
             Processing.record((MolecularAssemblerTileEntity) (Object) this, "questweft_ae2:assembly",
-                    new Object(), recipe, input, output);
+                    operation, recipe, input, output);
+            if (questweft$pushed) {
+                Processing.record((MolecularAssemblerTileEntity) (Object) this, "questweft_ae2:requested_assembly",
+                        operation, recipe, input, output);
+            }
         }
         return output;
     }

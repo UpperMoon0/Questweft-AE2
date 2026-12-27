@@ -34,6 +34,7 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         String capture = "L" + HOOK + ";";
         if (owner.fields.stream().noneMatch(f -> "myPlan".equals(f.name) && plan.equals(f.desc))
                 || owner.fields.stream().noneMatch(f -> "craftingInv".equals(f.name) && inventory.equals(f.desc))
+                || owner.fields.stream().noneMatch(f -> "forcePlan".equals(f.name) && "Z".equals(f.desc))
                 || owner.fields.stream().anyMatch(f -> "questweft$craft".equals(f.name))) return false;
         MethodInsnNode event = null, commit = null;
         boolean remainder = false;
@@ -61,7 +62,9 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         before.add(new FieldInsnNode(GETFIELD, owner.name, "myPlan", plan));
         before.add(new VarInsnNode(ALOAD, 0));
         before.add(new FieldInsnNode(GETFIELD, owner.name, "craftingInv", inventory));
-        before.add(new MethodInsnNode(INVOKESTATIC, HOOK, "capture", "(" + plan + inventory + ")" + capture, false));
+        before.add(new VarInsnNode(ALOAD, 0));
+        before.add(new FieldInsnNode(GETFIELD, owner.name, "forcePlan", "Z"));
+        before.add(new MethodInsnNode(INVOKESTATIC, HOOK, "capture", "(" + plan + inventory + "Z)" + capture, false));
         before.add(new FieldInsnNode(PUTFIELD, owner.name, "questweft$craft", capture));
         method.instructions.insertBefore(event, before);
 

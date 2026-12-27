@@ -2,6 +2,8 @@
 
 ## 0.0.1 — Unreleased
 
+- Added `requested_assembly` on every build. The 1.21.1 GameTest verifies one linked team receives one operation across output retries.
+
 - Added gross item traffic objectives for Forge 1.12.2 and 1.16.5.
 
 - Added optional cell item filters for counts, byte totals and utilization across all four targets.

@@ -11,7 +11,8 @@ Each column represents one loader build. See [dependency pins and testing status
 | `power`, `power_capacity`, `consumption` | Yes | Yes | Yes | Yes |
 | `cpu_count`, `cpu_bytes`, `coprocessors`, `jobs`, `assembly` | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes |
-| Total | 26 | 26 | 26 | 26 |
+| `requested_assembly` | Yes | Yes | Yes | Yes |
+| Total | 27 | 27 | 27 | 27 |
 
 Both 26.x releases have only prerelease AE2 pins in the reviewed matrix.
 
@@ -32,6 +33,12 @@ To require four installed 1K item cells, select `cells`, minimum 4, and the vers
 Use the same filter for `cell_percent` with maximum 79 to keep those cells below 80% utilization. A large cell of another type cannot dilute their utilization. Zero matching capacity makes this reading unavailable. Leaving the filter empty includes all supported types. Legacy handlers that hide the cell stack count only in the unfiltered total.
 
 Bus traffic measures gross movement. A loop can satisfy that goal. Use assembler crafts for production. A busy CPU alone cannot prove completion.
+
+## Choose a crafting objective
+
+Use `assembly` for every committed molecular assembler craft, including a pattern installed directly in the machine. Use `requested_assembly` when a provider or another integration must dispatch a pattern to the assembler. Both use the actual first occupied input, recipe ID and output filters.
+
+Link the assembler and choose `requested_assembly` with input `minecraft:iron_ingot`, output `minecraft:iron_nugget` and count 10. In vanilla this requires ten operations and yields 90 nuggets. A blocked output still counts once after ingredient consumption. Moving the output later adds nothing. Nested crafts can qualify individually. Cancelling an upstream request cannot undo operations already committed or prove that the entire CPU job was delivered.
 
 ## Repeatable order example
 

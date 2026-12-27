@@ -51,6 +51,7 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 
 | Task ID | Measurement |
 |---|---|
+| `requested_assembly` | Pushed molecular assembler crafts |
 | `assembly` | Completed molecular assembler operations |
 | `online` | ME network online |
 | `controller` | Formed ME controller |
@@ -86,7 +87,13 @@ Percentages round down. Zero capacity has no utilization. Network stock includes
 
 Bind a molecular assembler directly. Choose **Molecular assembler crafts**, set the operation count to 100 and the output to `minecraft:stick`. A recipe making four sticks counts as one operation. The input field matches the first occupied slot in row-major order and accepts substitutions by their actual item ID. The recipe field matches the encoded crafting recipe ID. Blank fields accept any value.
 
-Only successfully assembled AE2 crafting patterns qualify. The hook runs after input remainders are committed. Buffer retries, previews, smelting, external processing and manual insertion earn no progress. A standalone assembler with a pattern can qualify independently of CPU jobs. Testing in a live game remains pending.
+Only successfully assembled AE2 crafting patterns qualify. The hook runs after input remainders are committed. Buffer retries, previews, smelting, external processing and manual insertion earn no progress. A standalone assembler with a pattern can qualify independently of CPU jobs.
+
+## Choose a crafting objective
+
+Use `assembly` for every committed molecular assembler craft, including a pattern installed directly in the machine. Use `requested_assembly` when a provider or another integration must dispatch a pattern to the assembler. Both use the actual first occupied input, recipe ID and output filters.
+
+Link the assembler and choose `requested_assembly` with input `minecraft:iron_ingot`, output `minecraft:iron_nugget` and count 10. In vanilla this requires ten operations and yields 90 nuggets. A blocked output still counts once after ingredient consumption. Moving the output later adds nothing. Nested crafts can qualify individually. Cancelling an upstream request cannot undo operations already committed or prove that the entire CPU job was delivered.
 
 ## Troubleshooting
 

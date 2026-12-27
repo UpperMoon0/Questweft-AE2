@@ -50,6 +50,7 @@ public final class LegacyMetrics {
 
     private static void register() {
         dev.nstut.questweft.api.Processing.register(ID + ":assembly", "minecraft:item/quartz");
+        dev.nstut.questweft.api.Processing.register(ID + ":requested_assembly", "minecraft:item/quartz");
         Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
             IGrid net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;

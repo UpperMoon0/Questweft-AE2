@@ -178,5 +178,10 @@
   "ftbquests.task.questweft_ae2.exported_items.duration": "Consecutive ticks",
   "ftbquests.task.questweft_ae2.exported_items.duration.tooltip": "Use 0 for a single reading. At 20 TPS, 1200 ticks is one minute.",
   "ftbquests.task.questweft_ae2.exported_items.filter": "Filter (leave empty)",
-  "ftbquests.task.questweft_ae2.exported_items.filter.tooltip": "This task measures a fixed quantity and has no resource filter."
+  "ftbquests.task.questweft_ae2.exported_items.filter.tooltip": "This task measures a fixed quantity and has no resource filter.",
+  "ftbquests.task.questweft_ae2.requested_assembly": "AE2 · Pushed molecular assembler crafts",
+  "ftbquests.task.questweft_ae2.requested_assembly.recipe": "Crafting recipe ID (optional)",
+  "ftbquests.task.questweft_ae2.requested_assembly.input": "First occupied input item ID (optional)",
+  "ftbquests.task.questweft_ae2.requested_assembly.output": "Output item ID (optional)",
+  "ftbquests.task.questweft_ae2.requested_assembly.count": "Completed operations"
 }

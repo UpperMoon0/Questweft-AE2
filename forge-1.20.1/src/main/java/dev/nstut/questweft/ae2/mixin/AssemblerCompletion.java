@@ -13,15 +13,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = MolecularAssemblerBlockEntity.class, remap = false)
 abstract class AssemblerCompletion {
+    @Shadow private boolean forcePlan;
     @Shadow private IMolecularAssemblerSupportedPattern myPlan;
     @Shadow @Final private CraftingContainer craftingInv;
     @Unique private ResourceLocation questweft$recipe;
     @Unique private ItemStack questweft$first;
+    @Unique private boolean questweft$pushed;
 
     // The plan and input slots may be cleared during pushOut. Capture only a successful craft.
     @Inject(method = "tickingRequest", require = 1, allow = 1, at = @At(value = "INVOKE",
             target = "Lappeng/crafting/CraftingEvent;fireAutoCraftingEvent(Lnet/minecraft/world/level/Level;Lappeng/api/crafting/IPatternDetails;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)V"))
     private void questweft$capture(CallbackInfoReturnable<TickRateModulation> callback) {
+        questweft$pushed = forcePlan;
         questweft$recipe = null;
         questweft$first = null;
         if (!(myPlan instanceof RecipeAccess access)) return;
@@ -44,8 +47,13 @@ abstract class AssemblerCompletion {
         questweft$recipe = null;
         questweft$first = null;
         if (recipe != null && !output.isEmpty()) {
+            Object operation = new Object();
             Processing.record((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:assembly",
-                    new Object(), recipe, input, output);
+                    operation, recipe, input, output);
+            if (questweft$pushed) {
+                Processing.record((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:requested_assembly",
+                        operation, recipe, input, output);
+            }
         }
         return output;
     }

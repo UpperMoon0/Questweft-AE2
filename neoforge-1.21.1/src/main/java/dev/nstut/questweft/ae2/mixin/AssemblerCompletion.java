@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = MolecularAssemblerBlockEntity.class, remap = false)
 abstract class AssemblerCompletion {
+    @Shadow private boolean forcePlan;
     @Shadow private IMolecularAssemblerSupportedPattern myPlan;
 
     // AE2 can discard the plan during pushOut. Keep the recipe and first occupied input for this invocation only.
@@ -28,7 +29,9 @@ abstract class AssemblerCompletion {
     private void questweft$capture(CallbackInfoReturnable<TickRateModulation> callback,
                                    @Local CraftingInput input,
                                    @Share("recipe") LocalRef<ResourceLocation> recipe,
-                                   @Share("first") LocalRef<ItemStack> first) {
+                                   @Share("first") LocalRef<ItemStack> first,
+                                    @Share("pushed") com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef pushed) {
+        pushed.set(forcePlan);
         if (!(myPlan instanceof AECraftingPattern pattern)) return;
         var encoded = pattern.getDefinition().get(AEComponents.ENCODED_CRAFTING_PATTERN);
         if (encoded == null) return;
@@ -47,10 +50,16 @@ abstract class AssemblerCompletion {
     private void questweft$complete(CallbackInfoReturnable<TickRateModulation> callback,
                                     @Local ItemStack output,
                                     @Share("recipe") LocalRef<ResourceLocation> recipe,
-                                    @Share("first") LocalRef<ItemStack> first) {
+                                    @Share("first") LocalRef<ItemStack> first,
+                                    @Share("pushed") com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef pushed) {
         if (recipe.get() != null && !output.isEmpty()) {
+            Object operation = new Object();
             Processing.record((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:assembly",
-                    new Object(), recipe.get(), first.get(), output);
+                    operation, recipe.get(), first.get(), output);
+            if (pushed.get()) {
+                Processing.record((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:requested_assembly",
+                        operation, recipe.get(), first.get(), output);
+            }
         }
     }
 }

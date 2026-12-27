@@ -12,6 +12,7 @@ import java.lang.reflect.Field;
 
 public final class CraftCredit {
     private final ItemStack first;
+    private final boolean pushed;
     private final ResourceLocation recipe;
     private static final Field RECIPE = recipeField();
 
@@ -25,12 +26,13 @@ public final class CraftCredit {
         }
     }
 
-    private CraftCredit(ItemStack first, ResourceLocation recipe) {
+    private CraftCredit(ItemStack first, ResourceLocation recipe, boolean pushed) {
+        this.pushed = pushed;
         this.first = first;
         this.recipe = recipe;
     }
 
-    public static CraftCredit capture(ICraftingPatternDetails plan, InventoryCrafting inventory) {
+    public static CraftCredit capture(ICraftingPatternDetails plan, InventoryCrafting inventory, boolean pushed) {
         if (!(plan instanceof PatternHelper) || !plan.isCraftable()) return null;
         ResourceLocation id = null;
         try {
@@ -41,13 +43,16 @@ public final class CraftCredit {
         }
         for (int i = 0; i < inventory.getSizeInventory(); i++) {
             ItemStack input = inventory.getStackInSlot(i);
-            if (!input.isEmpty()) return new CraftCredit(input.copy(), id);
+            if (!input.isEmpty()) return new CraftCredit(input.copy(), id, pushed);
         }
         return null;
     }
 
     public static void finish(ItemStack result, TileEntity source, CraftCredit snapshot) {
-        if (snapshot != null && !result.isEmpty())
+        if (snapshot != null && !result.isEmpty()) {
             Processing.record(source, "questweft_ae2:assembly", snapshot, snapshot.recipe, snapshot.first, result);
+            if (snapshot.pushed)
+                Processing.record(source, "questweft_ae2:requested_assembly", snapshot, snapshot.recipe, snapshot.first, result);
+        }
     }
 }

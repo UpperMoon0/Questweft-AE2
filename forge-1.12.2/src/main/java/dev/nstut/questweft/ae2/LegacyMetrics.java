@@ -48,6 +48,7 @@ public final class LegacyMetrics {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<TaskType> event) {
         dev.nstut.questweft.api.Processing.register(event, ID + ":assembly", "minecraft:items/quartz");
+        dev.nstut.questweft.api.Processing.register(event, ID + ":requested_assembly", "minecraft:items/quartz");
         Metrics.register(event, ID + ":item_stock", "minecraft:items/iron_ingot", (tile, filter) -> {
             IGrid net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;
