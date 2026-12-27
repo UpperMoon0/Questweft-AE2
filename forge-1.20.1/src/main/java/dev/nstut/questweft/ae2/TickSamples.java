@@ -20,6 +20,10 @@ final class TickSamples<N> {
         return current.computeIfAbsent(metric, key -> read.getAsLong());
     }
 
+    static long add(long total, long next) {
+        return total < 0 || next < 0 || total > Long.MAX_VALUE - next ? -1 : total + next;
+    }
+
     static long percent(long used, long capacity) {
         if (capacity <= 0 || used < 0 || used > capacity) return -1;
         if (used <= Long.MAX_VALUE / 100) return used * 100 / capacity;

@@ -4,7 +4,7 @@
 
 Make an ME network part of the quest. Ask teams to keep a 64K crafting CPU online, route channels, or keep their drives below 80% utilization.
 
-[Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-AE2/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+[Task matrix and play guide](docs/tasks.md) · [Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-AE2/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
 
 ## Minecraft targets
@@ -75,8 +75,10 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 | `p2p` | Linked P2P outputs |
 | `importers` | Active import buses |
 | `exporters` | Active export buses |
+| `imported_items` | Items imported during the previous 20 ticks |
+| `exported_items` | Items exported during the previous 20 ticks |
 
-Bind an active drive to measure all active ME drives on the grid. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Free channels refer to the bound node. Infinite channel mode disables both channel readings. Power and smoothed average drain truncate fractional units.
+Bind an active drive to measure all active ME drives on the grid. Leave the filter blank for all types or enter a cell item ID such as `ae2:item_storage_cell_1k` to restrict counts, byte totals and utilization. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Free channels refer to the bound node. Infinite channel mode disables both channel readings. Power and smoothed average drain truncate fractional units.
 
 Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
 
@@ -91,6 +93,8 @@ Only successfully assembled AE2 crafting patterns qualify. The hook runs after i
 Keep a team member online and the target loaded. Check power, the bound block and the exact filter ID. Missing targets, ambiguous networks and unknown filters cannot satisfy even a zero threshold. Gaps interrupt an unfinished sustained objective. After a split, the probe follows the bound block's network. Check the team's binding after replacing a machine.
 
 ## Development
+
+Run `python3 tools/check-task-matrix.py` to compare each version column and its task count with the bundled English task names and the reference table.
 
 Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_ae2-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
 

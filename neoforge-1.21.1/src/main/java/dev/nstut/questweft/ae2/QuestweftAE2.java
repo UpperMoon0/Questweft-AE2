@@ -79,7 +79,16 @@ public final class QuestweftAE2 {
                 return linked;
             });
             for (var key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
-                grid(key, "amethyst_shard", g -> cells(g, key));
+                Metrics.register("questweft_ae2:" + key, "minecraft:item/amethyst_shard", (target, filter) -> {
+                    var node = resolve(target);
+                    if (node == null) return -1;
+                    var id = filter.isEmpty() ? null : ResourceLocation.tryParse(filter);
+                    var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+                    if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return -1;
+                    var grid = node.getGrid();
+                    return samples.get(grid, node.getLevel().getGameTime(), key + "/" + filter,
+                            () -> cells(grid, key, item));
+                }, QuestweftAE2::networkIdentity);
         });
     }
 
@@ -98,25 +107,20 @@ public final class QuestweftAE2 {
         return result != null && result.isActive() ? result : null;
     }
 
-    private static long cells(IGrid grid, String key) {
-        long count = 0, capacity = 0, used = 0;
+    private static long cells(IGrid grid, String key, net.minecraft.world.item.Item item) {
+        var totals = new CellTotals<>(item);
         for (var drive : grid.getActiveMachines(DriveBlockEntity.class)) {
             for (int i = 0; i < drive.getCellCount(); i++) {
                 var cell = drive.getOriginalCellInventory(i);
                 if (cell == null) continue;
-                count++;
                 if (cell instanceof BasicCellInventory basic) {
-                    capacity += basic.getTotalBytes();
-                    used += basic.getUsedBytes();
+                    totals.include(drive.getCellItem(i), basic.getTotalBytes(), basic.getUsedBytes());
+                } else {
+                    totals.include(drive.getCellItem(i), 0, 0);
                 }
             }
         }
-        return switch (key) {
-            case "cells" -> count;
-            case "cell_used" -> used;
-            case "cell_capacity" -> capacity;
-            default -> TickSamples.percent(used, capacity);
-        };
+        return totals.read(key);
     }
 
     private final TickSamples<IGrid> samples = new TickSamples<>();

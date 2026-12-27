@@ -92,10 +92,18 @@ public final class LegacyMetrics {
         shared("importers", g -> count(g, m -> m instanceof ImportBusPart || m instanceof FluidImportBusPart));
         shared("exporters", g -> count(g, m -> m instanceof ExportBusPart || m instanceof FluidExportBusPart));
         shared("p2p", g -> count(g, LegacyMetrics::linkedOutput));
-        shared("cells", g -> cells(g, "cells"));
-        shared("cell_capacity", g -> cells(g, "cell_capacity"));
-        shared("cell_used", g -> cells(g, "cell_used"));
-        shared("cell_percent", g -> cells(g, "cell_percent"));
+        for (String key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"}) {
+            Metrics.register(ID + ":" + key, "minecraft:item/quartz", (tile, filter) -> {
+                IGrid grid = network(tile);
+                if (grid == null) return -1;
+                if (!filter.isEmpty() && (!StockFilter.item(filter)
+                        || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return -1;
+                Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
+                if (!filter.isEmpty() && item == null) return -1;
+                return SAMPLES.get(grid, tile.getLevel().getGameTime(), key + "/" + filter,
+                        () -> cells(grid, key, item));
+            }, LegacyMetrics::network);
+        }
         Metrics.register(ID + ":patterns", "minecraft:item/quartz", (tile, filter) -> {
             IGrid grid = network(tile);
             if (grid == null || !StockFilter.item(filter)) return -1;
@@ -142,8 +150,8 @@ public final class LegacyMetrics {
         return total;
     }
 
-    private static long cells(IGrid grid, String metric) {
-        long installed = 0, used = 0, capacity = 0;
+    private static long cells(IGrid grid, String metric, Item item) {
+        CellTotals<Item> totals = new CellTotals<>(item);
         IStorageChannel<?>[] channels = {
                 appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class),
                 appeng.core.Api.instance().storage().getStorageChannel(IFluidStorageChannel.class)
@@ -154,20 +162,20 @@ public final class LegacyMetrics {
             for (IStorageChannel<?> channel : channels) {
                 for (Object handler : drive.getCellArray(channel)) {
                     if (!(handler instanceof DriveWatcher)) continue;
-                    installed++;
                     Object inventory = ((DriveWatcher<?>)handler).getInternal();
-                    if (!(inventory instanceof ICellInventoryHandler)) continue;
-                    ICellInventoryHandler<?> cell = (ICellInventoryHandler<?>)inventory;
-                    if (cell.getCellInv() == null) continue;
-                    used = TickSamples.add(used, cell.getCellInv().getUsedBytes());
-                    capacity = TickSamples.add(capacity, cell.getCellInv().getTotalBytes());
+                    if (inventory instanceof ICellInventoryHandler) {
+                        ICellInventoryHandler<?> cell = (ICellInventoryHandler<?>)inventory;
+                        if (cell.getCellInv() != null) {
+                            totals.include(cell.getCellInv().getItemStack().getItem(),
+                                    cell.getCellInv().getTotalBytes(), cell.getCellInv().getUsedBytes());
+                            continue;
+                        }
+                    }
+                    totals.include(null, 0, 0);
                 }
             }
         }
-        if ("cells".equals(metric)) return installed;
-        if ("cell_capacity".equals(metric)) return capacity;
-        if ("cell_used".equals(metric)) return used;
-        return TickSamples.percent(used, capacity);
+        return totals.read(metric);
     }
 
     private static IGrid network(TileEntity tile) {

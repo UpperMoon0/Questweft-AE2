@@ -1,5 +1,7 @@
 # Questweft AE2 for Forge 1.20.1
 
+[Task matrix and play guide](../docs/tasks.md)
+
 Install Questweft core 0.0.1 for Forge, its required FTB mods, Architectury, GuideME 20.1.7 and Applied Energistics 2 15.4.12. Use the Forge 47.4.21 target and matching loader artifacts on both sides.
 
 The main task reference also applies here. Bind one loaded ME Drive, select the online network task, leave Filter blank and set threshold 1 and duration 12000 for ten minutes at 20 TPS. For iron stock, use item_stock with minecraft:iron_ingot, threshold 10000 and duration 0. Multiple linked anchors on one grid share one reading. Local channel availability remains per node.

@@ -36,4 +36,28 @@ public class TickSamplesTest {
         assertEquals(0, TickSamples.free(false, false, 8));
         assertEquals(24, TickSamples.free(false, true, 8));
     }
+
+    @Test public void cellTypeRestrictsCountsAndByteDenominator() {
+        Object small = new Object(), large = new Object();
+        CellTotals<Object> totals = new CellTotals<>(small);
+        totals.include(large, 65536, 1);
+        totals.include(null, 0, 0);
+        assertEquals(-1, totals.read("cell_percent"));
+        totals.include(small, 1024, 512);
+        totals.include(small, 1024, 1024);
+        assertEquals(2, totals.read("cells"));
+        assertEquals(2048, totals.read("cell_capacity"));
+        assertEquals(1536, totals.read("cell_used"));
+        assertEquals(75, totals.read("cell_percent"));
+    }
+
+    @Test public void allCellsIncludeOpaqueHandlersAndGuardOverflow() {
+        CellTotals<Object> totals = new CellTotals<>(null);
+        totals.include(null, 0, 0);
+        totals.include(new Object(), Long.MAX_VALUE, 1);
+        totals.include(new Object(), 1, 0);
+        assertEquals(3, totals.read("cells"));
+        assertEquals(-1, totals.read("cell_capacity"));
+        assertEquals(-1, totals.read("cell_percent"));
+    }
 }
