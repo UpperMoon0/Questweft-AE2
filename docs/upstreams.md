@@ -26,6 +26,10 @@ Paths below are relative to src/main/java/appeng. References describe observable
 
 The 19.2.20 molecular assembler bytecode calls CraftingEvent.fireAutoCraftingEvent before publishing output. Its event uses a fake player without the bound machine, so the mixin captures the encoded recipe at that invocation. It reports at AEItemKey.of after both remainder write sites. AssemblerContractTest checks those ordered calls against the pinned jar.
 
+## NeoForge 1.21.1 acceptance
+
+The combined dedicated-server fixture loaded Questweft and all four integrations. It placed a creative energy cell and an ME drive, bound the drive to an FTB team and measured at least two devices. Removing the drive cleared the recorded progress. This covers one topology and a single active team.
+
 ## Acceptance still needed
 
-In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost. No game or build acceptance has been performed by this source audit.
+In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost.
