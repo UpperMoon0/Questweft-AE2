@@ -1,5 +1,6 @@
 # Questweft AE2
-\n![Project mark](mark.svg)
+
+![Project mark](mark.svg)
 
 Make an ME network part of the quest. Ask teams to keep a 64K crafting CPU online, route channels, or keep their drives below 80% utilization.
 

@@ -54,12 +54,12 @@ public final class QuestweftAE2 {
             grid("coprocessors", "quartz", g -> g.getCraftingService().getCpus().stream()
                     .mapToLong(ICraftingCPU::getCoProcessors).sum());
             grid("jobs", "clock_00", g -> g.getCraftingService().getCpus().stream().filter(ICraftingCPU::isBusy).count());
-            filtered("item_stock", "iron_ingot", (g, id) -> BuiltInRegistries.ITEM.getOptional(id)
-                    .map(i -> g.getStorageService().getCachedInventory().get(AEItemKey.of(i))).orElse(-1L));
-            filtered("fluid_stock", "water_bucket", (g, id) -> BuiltInRegistries.FLUID.getOptional(id)
-                    .map(f -> g.getStorageService().getCachedInventory().get(AEFluidKey.of(f))).orElse(-1L));
-            filtered("patterns", "paper", (g, id) -> BuiltInRegistries.ITEM.getOptional(id)
-                    .map(i -> (long) g.getCraftingService().getCraftingFor(AEItemKey.of(i)).size()).orElse(-1L));
+            filtered("item_stock", "iron_ingot", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).map(AEItemKey::of)
+                    .map(i -> g.getStorageService().getCachedInventory().get(i)).orElse(-1L));
+            filtered("fluid_stock", "water_bucket", (g, id) -> BuiltInRegistries.FLUID.getOptional(id).map(AEFluidKey::of)
+                    .map(f -> g.getStorageService().getCachedInventory().get(f)).orElse(-1L));
+            filtered("patterns", "paper", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).map(AEItemKey::of)
+                    .map(i -> (long) g.getCraftingService().getCraftingFor(i).size()).orElse(-1L));
             grid("power", "redstone", g -> (long) g.getEnergyService().getStoredPower());
             grid("power_capacity", "redstone", g -> (long) g.getEnergyService().getMaxStoredPower());
             grid("consumption", "redstone", g -> (long) (1000 * g.getEnergyService().getAvgPowerUsage()));
@@ -83,7 +83,8 @@ public final class QuestweftAE2 {
 
     private static IGridNode resolve(BlockEntity target) {
         if (!(target.getLevel() instanceof ServerLevel level) || target.isRemoved()
-                || !level.hasChunkAt(target.getBlockPos())) return null;
+                || level.getChunkSource().getChunkNow(target.getBlockPos().getX() >> 4,
+                        target.getBlockPos().getZ() >> 4) == null) return null;
         IGridNode result = null;
         for (var side : Direction.values()) {
             var node = GridHelper.getExposedNode(level, target.getBlockPos(), side);
