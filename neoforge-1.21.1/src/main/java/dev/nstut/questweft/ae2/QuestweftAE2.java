@@ -46,7 +46,7 @@ public final class QuestweftAE2 {
                 if (node == null) return -1;
                 return Channels.free(node.getGrid().getPathingService().getChannelMode(),
                         node.getMaxChannels(), node.getUsedChannels());
-            });
+            }, target -> target);
             grid("devices", "redstone", g -> java.util.stream.StreamSupport.stream(g.getNodes().spliterator(), false).filter(IGridNode::isActive).count());
             grid("cpu_count", "quartz", g -> g.getCraftingService().getCpus().size());
             grid("cpu_bytes", "quartz", g -> g.getCraftingService().getCpus().stream()
@@ -119,6 +119,11 @@ public final class QuestweftAE2 {
 
     private final TickSamples<IGrid> samples = new TickSamples<>();
 
+    private static IGrid networkIdentity(BlockEntity target) {
+        var node = resolve(target);
+        return node == null ? null : node.getGrid();
+    }
+
     private void grid(String name, String icon, ToLongFunction<IGrid> read) {
         Metrics.register("questweft_ae2:" + name, "minecraft:item/" + icon, (target, filter) -> {
             if (!filter.isEmpty()) return -1;
@@ -126,7 +131,7 @@ public final class QuestweftAE2 {
             if (node == null) return -1;
             var grid = node.getGrid();
             return samples.get(grid, node.getLevel().getGameTime(), name, () -> read.applyAsLong(grid));
-        });
+        }, QuestweftAE2::networkIdentity);
     }
 
     private interface Filtered {
@@ -140,6 +145,6 @@ public final class QuestweftAE2 {
             if (node == null || id == null) return -1;
             var grid = node.getGrid();
             return samples.get(grid, node.getLevel().getGameTime(), name + "/" + id, () -> read.read(grid, id));
-        });
+        }, QuestweftAE2::networkIdentity);
     }
 }

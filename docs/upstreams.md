@@ -1,12 +1,12 @@
 # Questweft AE2 compatibility
 
-This matrix tracks reviewed upstream source and binary availability. An upstream release alone does not establish Questweft support. Only the 1.21.1 adapter is implemented. No runtime compatibility is claimed beyond game testing.
+This matrix tracks reviewed upstream source and binary availability. An upstream release alone does not establish Questweft support. The 1.20.1 and 1.21.1 adapters use different binaries. No runtime compatibility is claimed beyond game testing.
 
 | Minecraft | Loader | Upstream tag and artifact | Questweft status |
 |---|---|---|---|
 | 1.12.2 | Forge | [rv6.stable.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/c483bd17f50957ac25e9af3b71a82845086ffe35) · [CurseForge 2747063](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/2747063) | No build |
 | 1.16.5 | Forge | [v8.4.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5) · [appeng:appliedenergistics2:8.4.7](https://modmaven.dev/appeng/appliedenergistics2/8.4.7/appliedenergistics2-8.4.7.jar) | No build |
-| 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | No build |
+| 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | [Forge target](../forge-1.20.1/README.md), unit contracts passed |
 | 1.21.1 | NeoForge | [neoforge/v19.2.20](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ef54477d756dca07800904777b3b4b1f400f4bcb) · [7Ac6mXbf](https://modrinth.com/mod/ae2/version/7Ac6mXbf) | Development target, game acceptance pending |
 | 26.1.2 | NeoForge | [v26.1.16-beta](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/4ea851c222e180dbd2ab30f47bf9c329a8813bd8) · [7Si4j5q4](https://modrinth.com/mod/ae2/version/7Si4j5q4), prerelease only | No build |
 | 26.2 | NeoForge | [v26.2.1-alpha](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ab5c88d17586c071a80991b45b3d7834f4aad189) · [XC5aMAdH](https://modrinth.com/mod/ae2/version/XC5aMAdH), prerelease only | No build |
@@ -33,3 +33,7 @@ The combined dedicated-server fixture loaded Questweft and all four integrations
 ## Acceptance still needed
 
 In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost.
+
+## Network identity across versions
+
+The 1.12.2 and 1.16.5 IGridNode interfaces expose getGrid and isActive, but require legacy grid host lookup and cache adapters. Forge 1.20.1 has GridHelper.getExposedNode and IGridNode.getGrid as in 1.21.1. The inspected 26.x tags are prereleases. These observations establish candidate identity sources only. Separate loader builds and in-game tests are still required for those targets.
