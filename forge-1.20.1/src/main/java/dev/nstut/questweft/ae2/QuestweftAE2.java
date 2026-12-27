@@ -68,6 +68,8 @@ public final class QuestweftAE2 {
             grid("wireless", "ender_pearl", g -> g.getActiveMachines(WirelessAccessPointBlockEntity.class).size());
             grid("importers", "hopper", g -> g.getActiveMachines(ImportBusPart.class).size());
             grid("exporters", "hopper", g -> g.getActiveMachines(ExportBusPart.class).size());
+            grid("imported_items", "hopper", g -> BusTraffic.read(g, ImportBusPart.class));
+            grid("exported_items", "hopper", g -> BusTraffic.read(g, ExportBusPart.class));
             grid("p2p", "ender_eye", g -> {
                 long linked = 0;
                 for (var n : g.getNodes()) {

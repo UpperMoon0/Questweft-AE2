@@ -1,5 +1,21 @@
 package dev.nstut.questweft.ae2;
 
+import appeng.api.networking.pathing.ControllerState;
+import appeng.api.networking.pathing.IPathingGrid;
+import appeng.api.implementations.tiles.IWirelessAccessPoint;
+import appeng.api.storage.cells.ICellInventoryHandler;
+import appeng.api.storage.IStorageChannel;
+import appeng.core.AEConfig;
+import appeng.api.features.AEFeature;
+import appeng.me.cache.PathGridCache;
+import appeng.me.GridNode;
+import appeng.me.storage.DriveWatcher;
+import appeng.tile.storage.DriveTileEntity;
+import appeng.parts.p2p.P2PTunnelPart;
+import appeng.parts.automation.ImportBusPart;
+import appeng.parts.automation.ExportBusPart;
+import appeng.fluids.parts.FluidImportBusPart;
+import appeng.fluids.parts.FluidExportBusPart;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -33,6 +49,7 @@ public final class LegacyMetrics {
     }
 
     private static void register() {
+        dev.nstut.questweft.api.Processing.register(ID + ":assembly", "minecraft:item/quartz");
         Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
             IGrid net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;
@@ -61,8 +78,36 @@ public final class LegacyMetrics {
                     .getInventory(channel).getStorageList().findPrecise(key);
             return result == null ? 0L : result.getStackSize();
         }, LegacyMetrics::network);
+        shared("controller", g -> g.<IPathingGrid>getCache(IPathingGrid.class).getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
+        shared("channels", LegacyMetrics::channels);
+        Metrics.register(ID + ":local_channels", "minecraft:item/quartz", (tile, filter) -> {
+            if (!filter.isEmpty() || network(tile) == null || !AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
+            IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
+            if (!(node instanceof GridNode)) return -1;
+            java.util.Set<GridFlags> flags = node.getGridBlock().getFlags();
+            return TickSamples.free(flags.contains(GridFlags.CANNOT_CARRY), flags.contains(GridFlags.DENSE_CAPACITY),
+                    ((GridNode)node).usedChannels());
+        }, tile -> tile);
+        shared("wireless", g -> count(g, m -> m instanceof IWirelessAccessPoint));
+        shared("importers", g -> count(g, m -> m instanceof ImportBusPart || m instanceof FluidImportBusPart));
+        shared("exporters", g -> count(g, m -> m instanceof ExportBusPart || m instanceof FluidExportBusPart));
+        shared("p2p", g -> count(g, LegacyMetrics::linkedOutput));
+        shared("cells", g -> cells(g, "cells"));
+        shared("cell_capacity", g -> cells(g, "cell_capacity"));
+        shared("cell_used", g -> cells(g, "cell_used"));
+        shared("cell_percent", g -> cells(g, "cell_percent"));
+        Metrics.register(ID + ":patterns", "minecraft:item/quartz", (tile, filter) -> {
+            IGrid grid = network(tile);
+            if (grid == null || !StockFilter.item(filter)) return -1;
+            ResourceLocation id = new ResourceLocation(filter);
+            if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
+            ItemStack query = new ItemStack(ForgeRegistries.ITEMS.getValue(id));
+            IAEItemStack key = appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class).createStack(query);
+            if (key == null) return -1;
+            return grid.<ICraftingGrid>getCache(ICraftingGrid.class).getCraftingFor(key, null, 0, tile.getLevel()).size();
+        }, LegacyMetrics::network);
         shared("online", g -> 1);
-        shared("devices", g -> g.getNodes().size());
+        shared("devices", g -> count(g, m -> true));
         shared("power", g -> (long)g.<IEnergyGrid>getCache(IEnergyGrid.class).getStoredPower());
         shared("power_capacity", g -> (long)g.<IEnergyGrid>getCache(IEnergyGrid.class).getMaxStoredPower());
         shared("consumption", g -> (long)(1000D * g.<IEnergyGrid>getCache(IEnergyGrid.class).getAvgPowerUsage()));
@@ -75,16 +120,69 @@ public final class LegacyMetrics {
                 .filter(cpu -> cpu.isBusy()).count());
     }
 
+    private static long channels(IGrid grid) {
+        IPathingGrid path = grid.getCache(IPathingGrid.class);
+        if (!(path instanceof PathGridCache) || !AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
+        return ((PathGridCache)path).getChannelsInUse();
+    }
+
+    private static boolean linkedOutput(IGridHost machine) {
+        if (!(machine instanceof P2PTunnelPart)) return false;
+        P2PTunnelPart<?> tunnel = (P2PTunnelPart<?>)machine;
+        if (!tunnel.isOutput()) return false;
+        P2PTunnelPart<?> input = tunnel.getInput();
+        return input != null && input.getGridNode() != null && input.getGridNode().isActive();
+    }
+
+    private static long count(IGrid grid, java.util.function.Predicate<IGridHost> matches) {
+        long total = 0;
+        for (IGridNode node : grid.getNodes()) {
+            if (node.isActive() && matches.test(node.getMachine())) total++;
+        }
+        return total;
+    }
+
+    private static long cells(IGrid grid, String metric) {
+        long installed = 0, used = 0, capacity = 0;
+        IStorageChannel<?>[] channels = {
+                appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class),
+                appeng.core.Api.instance().storage().getStorageChannel(IFluidStorageChannel.class)
+        };
+        for (IGridNode node : grid.getNodes()) {
+            if (!(node.getMachine() instanceof DriveTileEntity) || !node.isActive()) continue;
+            DriveTileEntity drive = (DriveTileEntity)node.getMachine();
+            for (IStorageChannel<?> channel : channels) {
+                for (Object handler : drive.getCellArray(channel)) {
+                    if (!(handler instanceof DriveWatcher)) continue;
+                    installed++;
+                    Object inventory = ((DriveWatcher<?>)handler).getInternal();
+                    if (!(inventory instanceof ICellInventoryHandler)) continue;
+                    ICellInventoryHandler<?> cell = (ICellInventoryHandler<?>)inventory;
+                    if (cell.getCellInv() == null) continue;
+                    used = TickSamples.add(used, cell.getCellInv().getUsedBytes());
+                    capacity = TickSamples.add(capacity, cell.getCellInv().getTotalBytes());
+                }
+            }
+        }
+        if ("cells".equals(metric)) return installed;
+        if ("cell_capacity".equals(metric)) return capacity;
+        if ("cell_used".equals(metric)) return used;
+        return TickSamples.percent(used, capacity);
+    }
+
     private static IGrid network(TileEntity tile) {
         if (!(tile instanceof IGridHost)) return null;
         IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
         return node == null || !node.isActive() ? null : node.getGrid();
     }
 
+    private static final TickSamples<IGrid> SAMPLES = new TickSamples<>();
+
     private static void shared(String name, java.util.function.ToLongFunction<IGrid> probe) {
         Metrics.register(ID + ":" + name, "minecraft:item/quartz", (tile, filter) -> {
             IGrid grid = network(tile);
-            return filter.isEmpty() && grid != null ? probe.applyAsLong(grid) : -1;
+            return filter.isEmpty() && grid != null
+                    ? SAMPLES.get(grid, tile.getLevel().getGameTime(), name, () -> probe.applyAsLong(grid)) : -1;
         }, LegacyMetrics::network);
     }
 }

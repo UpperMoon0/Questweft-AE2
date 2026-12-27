@@ -16,3 +16,10 @@ Build with JDK 17 and the parent wrapper from this directory. The core must alre
 ## Verification
 
 The Forge storage pack GameTest runs AE2 and Refined Storage together on the server. It powers two independent networks for each adapter, verifies that three linked anchors count as two networks, and removes the primary drive to check that stale progress clears. The test covers live network detection. Successful autocraft execution and the client editor still need separate in-game checks.
+
+
+## Item bus traffic
+
+Link an active network endpoint. Set `imported_items` or `exported_items` to a minimum of 64, leave the filter empty and use 1200 ticks to require 64 items per rolling second for a minute at 20 TPS. The window covers the previous 20 completed ticks.
+
+The measurement sums actual items accepted by standard storage bus transfer strategies for active import or export buses on the grid. It excludes simulations, refused quantities, direct crafting pushes, fluids and third-party strategies. A bus removed from the active network ceases to contribute. History is transient. Circular routing can satisfy a gross throughput goal. Use `assembly` when production must be verified.

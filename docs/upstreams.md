@@ -37,3 +37,9 @@ In a real pack, test partial acceptance, failed insertion, simulation, external/
 ## Network identity across versions
 
 The 1.12.2 and 1.16.5 IGridNode interfaces expose getGrid and isActive, but require legacy grid host lookup and cache adapters. Forge 1.20.1 has GridHelper.getExposedNode and IGridNode.getGrid as in 1.21.1. The inspected 26.x tags are prereleases. These observations establish candidate identity sources only. Separate loader builds and in-game tests are still required for those targets.
+
+## Version-specific assembly and bus hooks
+
+For rv6-stable-7 the Forge loading plugin snapshots the first occupied ingredient and the resolved `PatternHelper.standardRecipe` before the player crafting notification. It reports after the remainder loop, immediately before `AEItemStack.fromItemStack`. No registered recipe ID means an explicit recipe filter cannot pass. The bytecode test patches the pinned upstream class twice, verifies idempotence and analyzes the resulting stack frames with ASM. For 8.4.7 the Mixin uses the encoded pattern’s recipe ID and the analogous committed path in `MolecularAssemblerTileEntity`. Neither hook runs from the early output retry branch.
+
+On 15.4.12 and 19.2.20, `StorageImportStrategy.transfer` probes network capacity before its second ME insertion. The hook reads the actual accepted amount on the modulating call. `StorageExportStrategy.transfer` returns the amount accepted by the destination after attempting overflow recovery. The bytecode tests check the two action modes in order for each strategy. A weakly keyed 21-slot ring per observed bus covers one open tick and twenty completed ticks. The sampled grid includes only its current active buses. A bus moved to a different grid starts a new window on its next transfer.

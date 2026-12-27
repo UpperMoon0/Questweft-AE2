@@ -99,3 +99,10 @@ MIT licensed. Upstream mods are separate dependencies.
 ### What consecutive ticks measure
 
 A streak follows the bound block entity. If its network splits, merges or changes identity while that same endpoint continues to meet the condition, the streak can continue. Losing the endpoint, replacing the block entity or observing a failed condition breaks the streak. Use this duration for service at a location. It cannot certify that the same network remained intact.
+
+
+## Item bus traffic
+
+Link an active network endpoint. Set `imported_items` or `exported_items` to a minimum of 64, leave the filter empty and use 1200 ticks to require 64 items per rolling second for a minute at 20 TPS. The window covers the previous 20 completed ticks.
+
+The measurement sums actual items accepted by standard storage bus transfer strategies for active import or export buses on the grid. It excludes simulations, refused quantities, direct crafting pushes, fluids and third-party strategies. A bus removed from the active network ceases to contribute. History is transient. Circular routing can satisfy a gross throughput goal. Use `assembly` when production must be verified.
