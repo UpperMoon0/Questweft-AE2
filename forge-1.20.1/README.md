@@ -17,7 +17,7 @@ Build with JDK 17 and the parent wrapper from this directory. The core must alre
 
 ## Verification
 
-The Forge storage pack GameTest runs AE2 and Refined Storage together on the server. It powers two independent networks for each adapter, verifies that three linked anchors count as two networks, and removes the primary drive to check that stale progress clears. The test covers live network detection. Successful autocraft execution and the client editor still need separate in-game checks.
+The Forge storage pack GameTest runs AE2 and Refined Storage together on the server. It powers two independent networks for each adapter, verifies that three linked anchors count as two networks, and removes the primary drive to check that stale progress clears. The test covers live network detection. The client editor needs a separate check.
 
 
 ## Item bus traffic
@@ -27,3 +27,13 @@ Link an active network endpoint. Set `imported_items` or `exported_items` to a m
 The measurement sums actual items accepted by standard storage bus transfer strategies for active import or export buses on the grid. It excludes simulations, refused quantities, direct crafting pushes, fluids and third-party strategies. A bus removed from the active network ceases to contribute. History is transient. Circular routing can satisfy a gross throughput goal. Use `assembly` when production must be verified.
 
 For `completed_job`, link a single-block CPU or the crafting core and select the final item output. Leave input and recipe empty. Each successful root job counts once, including jobs with several subcrafts. Matching external inputs can satisfy a waiting CPU. See the [job guide](../docs/tasks.md#count-whole-cpu-jobs) before choosing between CPU and assembler evidence.
+
+## Multistage crafting test
+
+Run from this directory with JDK 17 and a published core. The acceptance profile excludes packaging.
+
+```sh
+../gradlew -Pacceptance runGameTestServer
+```
+
+The CPU fixture links a powered crafting core, installs two vanilla crafting patterns and requests eight sticks from one log. A cancelled request, a manual stock transfer, an intermediate plank operation and an unrelated team must add zero jobs. It saves and reloads the active CPU through AE2 NBT before checking the final request and storage.
