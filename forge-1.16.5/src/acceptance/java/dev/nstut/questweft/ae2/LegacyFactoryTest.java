@@ -283,8 +283,10 @@ public final class LegacyFactoryTest {
             assembly = task("questweft_ae2:assembly", "iron_nugget");
             pushed = task("questweft_ae2:requested_assembly", "iron_nugget");
             start(level, pos.above(3));
+            placeAeFaces(level, pos.above(3).south());
             file.refreshIDMap();
         }
+        checkAeFaces();
         if (tick == 80) {
             check(push(level), "push");
             check(!push(level), "retry accepted");
@@ -292,9 +294,85 @@ public final class LegacyFactoryTest {
         process(level);
         if (tick == 420) {
             check(ae.getProgress(assembly) == 1 && ae.getProgress(pushed) == 1, "AE counts");
-            check(team.getProgress(assembly) == 0 && team.getProgress(pushed) == 0, "Other team credited");
+            check(
+                    team.getProgress(assembly) == 0 && team.getProgress(pushed) == 0,
+                    "Other team credited");
             System.out.println("QUESTWEFT_AE2_16_OK");
             passed = true;
+        }
+    }
+
+    static appeng.api.parts.IPartHost faces;
+    static appeng.parts.automation.ImportBusPart inlet;
+    static appeng.parts.automation.ExportBusPart outlet;
+    static net.minecraft.inventory.IInventory inJar, outJar;
+
+    // Orient vertically so the pattern interface cannot dispatch a crafting input to a barrel.
+    static void placeAeFaces(ServerWorld level, BlockPos junction) {
+        faces =
+                (appeng.api.parts.IPartHost)
+                        block(level, junction, "appliedenergistics2:cable_bus");
+        appeng.api.definitions.IParts parts = appeng.core.Api.instance().definitions().parts();
+        net.minecraft.util.Hand hand = net.minecraft.util.Hand.MAIN_HAND;
+        faces.addPart(
+                parts.cableGlass().stack(appeng.api.util.AEColor.TRANSPARENT, 1),
+                appeng.api.util.AEPartLocation.INTERNAL,
+                null,
+                hand);
+        faces.addPart(parts.importBus().stack(1), appeng.api.util.AEPartLocation.UP, null, hand);
+        faces.addPart(parts.exportBus().stack(1), appeng.api.util.AEPartLocation.DOWN, null, hand);
+        inlet =
+                (appeng.parts.automation.ImportBusPart)
+                        faces.getPart(appeng.api.util.AEPartLocation.UP);
+        outlet =
+                (appeng.parts.automation.ExportBusPart)
+                        faces.getPart(appeng.api.util.AEPartLocation.DOWN);
+        check(inlet != null && outlet != null, "AE bus placement");
+        inJar =
+                (net.minecraft.inventory.IInventory)
+                        block(level, junction.above(), "minecraft:barrel");
+        outJar =
+                (net.minecraft.inventory.IInventory)
+                        block(level, junction.below(), "minecraft:barrel");
+        ((net.minecraftforge.items.IItemHandlerModifiable) outlet.getInventoryByName("config"))
+                .setStackInSlot(0, new ItemStack(Items.DIAMOND));
+    }
+
+    static void checkAeFaces() throws Exception {
+        if (tick == 200) {
+            check(
+                    inlet.getGridNode().isActive() && outlet.getGridNode().isActive(),
+                    "Inactive AE buses");
+            check(inJar.isEmpty() && outJar.isEmpty(), "Unexpected delivery to bus fixture");
+            for (int slot = 0; slot < outJar.getContainerSize(); slot++)
+                outJar.setItem(slot, new ItemStack(Items.STONE, 64));
+            inJar.setItem(0, new ItemStack(Items.DIAMOND, 2));
+            for (int i = 0; i < 4; i++) inlet.tickingRequest(inlet.getGridNode(), 10);
+            check(inJar.isEmpty(), "AE barrel import");
+            outlet.tickingRequest(outlet.getGridNode(), 10);
+            outJar.setItem(0, new ItemStack(Items.DIAMOND, 63));
+            outlet.tickingRequest(outlet.getGridNode(), 10);
+            outlet.tickingRequest(outlet.getGridNode(), 10);
+            check(outJar.getItem(0).getCount() == 64, "AE partial transfer");
+            outJar.setItem(0, ItemStack.EMPTY);
+            outlet.tickingRequest(outlet.getGridNode(), 10);
+            check(outJar.getItem(0).getCount() == 1, "AE retry");
+            inJar.setItem(0, outJar.removeItem(0, 1));
+            inlet.tickingRequest(inlet.getGridNode(), 10);
+            outlet.tickingRequest(outlet.getGridNode(), 10);
+            check(outJar.getItem(0).getCount() == 1, "AE circulation");
+        }
+        if (tick == 202 || tick == 205) {
+            long expected = tick == 202 ? 3 : 0;
+            appeng.api.networking.IGrid grid = cpu.getProxy().getGrid();
+            check(
+                    Traffic.read(grid, inlet.getClass()) == expected
+                            && Traffic.read(grid, outlet.getClass()) == expected,
+                    "AE traffic " + tick);
+            if (tick == 202) {
+                faces.removePart(appeng.api.util.AEPartLocation.UP, false);
+                faces.removePart(appeng.api.util.AEPartLocation.DOWN, false);
+            } else System.out.println("QUESTWEFT_AE_FACE_16_OK");
         }
     }
 }

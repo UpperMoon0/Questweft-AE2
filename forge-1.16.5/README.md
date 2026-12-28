@@ -45,3 +45,5 @@ The first powered molecular assembler receives a pushed recipe for nine iron nug
 The second network has a creative energy cell, one drive with a 1K cell, one 1K CPU, an ME interface and a molecular assembler. Two encoded patterns turn one oak log into four planks and then eight sticks. The CPU must credit exactly one stick order to its own linked team. No plank order or rival credit is allowed. A simulated withdrawal checks all eight sticks are present. Separating the machines and teams also checks attribution.
 
 Use `requested_assembly` for the work and `completed_job` for the order. For a pack that requires both, add them as two required tasks with the same output filter. The CPU accepts externally supplied matching items. Two tasks establish two independent facts and cannot establish the provenance of a particular item.
+
+See [physical transfer acceptance](../docs/upstreams.md#physical-transfer-acceptance) for the barrel setup, retry counts and remaining validation scope.

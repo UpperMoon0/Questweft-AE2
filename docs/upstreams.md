@@ -31,7 +31,7 @@ The combined dedicated-server fixture loaded Questweft and all four integrations
 
 ## Physical transfer acceptance
 
-Use a disposable world and the pinned core. On Forge 1.20.1 run `../gradlew -Pacceptance runGameTestServer` from its module. For NeoForge 1.21.1 run `./gradlew -Pacceptance :neoforge-1.21.1:runGameTestServer` at the repository root.
+Use a disposable world and the pinned core. Run the Forge 1.16.5 client from its module with `../gradlew -PfactoryTest runClient`. On Forge 1.20.1 run `../gradlew -Pacceptance runGameTestServer` from its module. For NeoForge 1.21.1 run `./gradlew -Pacceptance :neoforge-1.21.1:runGameTestServer` at the repository root.
 
 The world fixture connects an importer and exporter to separate barrels. The adapters execute their own transfer code under server control. The harness advances work calls directly to keep retries within one sample window. A full destination refuses two diamonds. A stack of 63 accepts one. Clearing that slot permits one retry. Moving that item through the input again produces gross counts of three in each direction. Removing both devices must clear their sampled traffic. Circulation is valid for transport objectives and proves nothing about manufacturing.
 
