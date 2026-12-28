@@ -39,3 +39,5 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 Link a molecular assembler. Select `assembly` and set the output to `minecraft:stick`. One successful encoded recipe counts once even when it produces four items. The optional input matches the first occupied slot. The recipe filter matches the registered recipe selected by AE2. Unregistered recipes cannot satisfy an explicit recipe filter. Output retries do not count. Standalone patterns also qualify. Job delivery is a separate event.
 
 The distributed jar declares a Forge loading plugin for this version. The hook checks the expected upstream method before installing. An unknown method shape leaves crafting progress unavailable. The Gradle client and server tasks load the plugin explicitly.
+
+For `completed_job`, link a single-block CPU or the crafting core and select the final item output. Leave input and recipe empty. Each successful root job counts once, including jobs with several subcrafts. Matching external inputs can satisfy a waiting CPU. See the [job guide](../docs/tasks.md#count-whole-cpu-jobs) before choosing between CPU and assembler evidence.

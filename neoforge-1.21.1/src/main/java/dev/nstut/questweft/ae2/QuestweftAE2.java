@@ -36,6 +36,7 @@ public final class QuestweftAE2 {
         event.enqueueWork(() -> {
             Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:requested_assembly", "minecraft:item/quartz");
+            Processing.register("questweft_ae2:completed_job", "minecraft:item/redstone");
             grid("online", "redstone", g -> 1);
             grid("controller", "comparator", g ->
                     g.getPathingService().getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);

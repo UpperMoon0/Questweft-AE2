@@ -84,7 +84,8 @@ if (providers.gradleProperty('acceptance').isPresent()) {
         long start
         doFirst { start = System.currentTimeMillis() }
         doLast {
-            if (!log.isFile() || log.lastModified() < start || !log.text.contains('Questweft AE2 pushed craft passed')) {
+            if (!log.isFile() || log.lastModified() < start || !log.text.contains('Questweft AE2 pushed craft passed')
+                    || !log.text.contains('Questweft AE2 multistage CPU completion passed')) {
                 throw new GradleException('Missing AE2 assembler test result')
             }
         }

@@ -15,6 +15,8 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
                 || "appeng.parts.automation.PartExportBus".equals(mapped))) {
             return traffic(original, mapped.endsWith("ImportBus"));
         }
+        if (original != null && "appeng.me.cluster.implementations.CraftingCPUCluster".equals(mapped))
+            return cpu(original);
         if (original == null || !TARGET.equals(mapped)) return original;
         ClassNode owner = new ClassNode();
         new ClassReader(original).accept(owner, 0);
@@ -110,5 +112,43 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         owner.accept(writer);
         return writer.toByteArray();
+    }
+
+    private static byte[] cpu(byte[] original) {
+        ClassNode owner = new ClassNode();
+        new ClassReader(original).accept(owner, 0);
+        String output = "Lappeng/api/storage/data/IAEItemStack;";
+        boolean hasOutput = false, hasState = false;
+        for (FieldNode field : owner.fields) {
+            if ("finalOutput".equals(field.name) && output.equals(field.desc)) hasOutput = true;
+            if ("isComplete".equals(field.name) && "Z".equals(field.desc)) hasState = true;
+        }
+        if (!hasOutput || !hasState) return original;
+        for (MethodNode method : owner.methods) {
+            if (!"completeJob".equals(method.name) || !"()V".equals(method.desc)) continue;
+            MethodInsnNode match = null;
+            for (AbstractInsnNode insn : method.instructions.toArray()) {
+                if (insn.getOpcode() != INVOKEVIRTUAL) continue;
+                MethodInsnNode call = (MethodInsnNode) insn;
+                if (!"appeng/crafting/CraftingLink".equals(call.owner) || !"markDone".equals(call.name)
+                        || !"()V".equals(call.desc)) continue;
+                if (match != null) return original;
+                match = call;
+            }
+            if (match == null) return original;
+            InsnList args = new InsnList();
+            args.add(new VarInsnNode(ALOAD, 0));
+            args.add(new VarInsnNode(ALOAD, 0));
+            args.add(new FieldInsnNode(GETFIELD, owner.name, "finalOutput", output));
+            args.add(new VarInsnNode(ALOAD, 0));
+            args.add(new FieldInsnNode(GETFIELD, owner.name, "isComplete", "Z"));
+            method.instructions.insertBefore(match, args);
+            method.instructions.set(match, new MethodInsnNode(INVOKESTATIC, "dev/nstut/questweft/ae2/CpuCredit",
+                    "commit", "(Lappeng/crafting/CraftingLink;L" + owner.name + ";" + output + "Z)V", false));
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            owner.accept(writer);
+            return writer.toByteArray();
+        }
+        return original;
     }
 }

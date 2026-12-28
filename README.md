@@ -52,6 +52,7 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 | Task ID | Measurement |
 |---|---|
 | `requested_assembly` | Pushed molecular assembler crafts |
+| `completed_job` | Finished item CPU jobs |
 | `assembly` | Completed molecular assembler operations |
 | `online` | ME network online |
 | `controller` | Formed ME controller |
@@ -88,6 +89,14 @@ Percentages round down. Zero capacity has no utilization. Network stock includes
 Bind a molecular assembler directly. Choose **Molecular assembler crafts**, set the operation count to 100 and the output to `minecraft:stick`. A recipe making four sticks counts as one operation. The input field matches the first occupied slot in row-major order and accepts substitutions by their actual item ID. The recipe field matches the encoded crafting recipe ID. Blank fields accept any value.
 
 Only successfully assembled AE2 crafting patterns qualify. The hook runs after input remainders are committed. Buffer retries, previews, smelting, external processing and manual insertion earn no progress. A standalone assembler with a pattern can qualify independently of CPU jobs.
+
+## Count whole CPU jobs
+
+For `completed_job`, link the CPU itself. A single crafting storage block is the simplest target. On a larger CPU the source is the crafting core AE2 selects. Use a linked scope covering its candidate blocks if the CPU may reform. Binding only an unrelated drive or an assembler cannot observe these completions.
+
+Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs have no item output and are excluded.
+
+**What success means.** The task records AE2 marking the root item job done. The CPU can accept a matching external insertion while waiting, even if a machine did no work. AE2 can also finish when a requester rejects its output. This objective certifies the CPU state transition only. For manufacturing evidence use `requested_assembly` on the assembler. For a reserve use `item_stock`. Keep recipe and ingredient constraints on individual assembly tasks.
 
 ## Choose a crafting objective
 

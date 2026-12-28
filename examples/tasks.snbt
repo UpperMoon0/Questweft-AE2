@@ -15,6 +15,13 @@
         comparison: "MINIMUM"
         threshold: 65536L
         duration: 12000
+    },
+    {
+        id: "6D1B88B100000003"
+        type: "questweft_ae2:completed_job"
+        output: "minecraft:stick"
+        count: 3L
+        scope: "LINKED"
     }
   ]
 }

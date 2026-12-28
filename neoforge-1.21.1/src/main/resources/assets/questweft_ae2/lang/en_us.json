@@ -183,5 +183,6 @@
   "ftbquests.task.questweft_ae2.requested_assembly.recipe": "Crafting recipe ID (optional)",
   "ftbquests.task.questweft_ae2.requested_assembly.input": "First occupied input item ID (optional)",
   "ftbquests.task.questweft_ae2.requested_assembly.output": "Output item ID (optional)",
-  "ftbquests.task.questweft_ae2.requested_assembly.count": "Completed operations"
+  "ftbquests.task.questweft_ae2.requested_assembly.count": "Completed operations",
+  "ftbquests.task.questweft_ae2.completed_job": "AE2 - Finished item CPU jobs"
 }

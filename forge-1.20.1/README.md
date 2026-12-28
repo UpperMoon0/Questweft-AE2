@@ -25,3 +25,5 @@ The Forge storage pack GameTest runs AE2 and Refined Storage together on the ser
 Link an active network endpoint. Set `imported_items` or `exported_items` to a minimum of 64, leave the filter empty and use 1200 ticks to require 64 items per rolling second for a minute at 20 TPS. The window covers the previous 20 completed ticks.
 
 The measurement sums actual items accepted by standard storage bus transfer strategies for active import or export buses on the grid. It excludes simulations, refused quantities, direct crafting pushes, fluids and third-party strategies. A bus removed from the active network ceases to contribute. History is transient. Circular routing can satisfy a gross throughput goal. Use `assembly` when production must be verified.
+
+For `completed_job`, link a single-block CPU or the crafting core and select the final item output. Leave input and recipe empty. Each successful root job counts once, including jobs with several subcrafts. Matching external inputs can satisfy a waiting CPU. See the [job guide](../docs/tasks.md#count-whole-cpu-jobs) before choosing between CPU and assembler evidence.

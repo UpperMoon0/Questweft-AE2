@@ -33,3 +33,5 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 ## Assembler craft
 
 Link a molecular assembler. Select `assembly` and set the output to `minecraft:stick`. One successful encoded recipe counts once even when it produces four items. The optional input matches the first occupied slot. The recipe matches the encoded recipe ID. Output retries do not count. Standalone patterns also qualify. Job delivery is a separate event.
+
+For `completed_job`, link a single-block CPU or the crafting core and select the final item output. Leave input and recipe empty. Each successful root job counts once, including jobs with several subcrafts. Matching external inputs can satisfy a waiting CPU. See the [job guide](../docs/tasks.md#count-whole-cpu-jobs) before choosing between CPU and assembler evidence.
