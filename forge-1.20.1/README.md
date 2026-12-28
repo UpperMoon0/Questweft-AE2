@@ -37,3 +37,5 @@ Run from this directory with JDK 17 and a published core. The acceptance profile
 ```
 
 The CPU fixture links a powered crafting core, installs two vanilla crafting patterns and requests eight sticks from one log. A cancelled request, a manual stock transfer, an intermediate plank operation and an unrelated team must add zero jobs. It saves and reloads the active CPU through AE2 NBT before checking the final request and storage.
+
+See [physical transfer acceptance](../docs/upstreams.md#physical-transfer-acceptance) for the barrel setup, retry counts and remaining validation scope.

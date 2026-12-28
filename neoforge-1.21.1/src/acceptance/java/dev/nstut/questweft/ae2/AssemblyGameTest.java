@@ -9,6 +9,7 @@ import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.core.definitions.AEBlocks;
+import appeng.core.definitions.AEParts;
 import appeng.core.definitions.AEItems;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.KeyCounter;
@@ -130,6 +131,20 @@ public final class AssemblyGameTest {
         test.setBlock(center.north(), AEBlocks.CRAFTING_STORAGE_1K.block());
         test.setBlock(center.east(), AEBlocks.PATTERN_PROVIDER.block());
         test.setBlock(center.east(2), AEBlocks.MOLECULAR_ASSEMBLER.block());
+        // One multipart cable with two real inventory faces, on the same grid as the CPU.
+        var junction = center.south();
+        var host = appeng.api.parts.PartHelper.getOrPlacePartHost(level, test.absolutePos(junction), true, null);
+        test.assertTrue(host != null, "No part host");
+        var cable = host.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, null);
+        var input = host.addPart(AEParts.IMPORT_BUS.asItem(), Direction.WEST, null);
+        var output = host.addPart(AEParts.EXPORT_BUS.asItem(), Direction.EAST, null);
+        test.assertTrue(cable != null && input != null && output != null, "Bus placement");
+        test.setBlock(junction.west(), Blocks.BARREL);
+        test.setBlock(junction.east(), Blocks.BARREL);
+        var origin = (net.minecraft.world.Container)level.getBlockEntity(test.absolutePos(junction.west()));
+        var sink = (net.minecraft.world.Container)level.getBlockEntity(test.absolutePos(junction.east()));
+        var diamond = AEItemKey.of(Items.DIAMOND);
+        output.getConfig().setStack(0, new appeng.api.stacks.GenericStack(diamond, 1));
         var cpu = (CraftingBlockEntity)level.getBlockEntity(test.absolutePos(center.north()));
         var drive = (DriveBlockEntity)level.getBlockEntity(test.absolutePos(center.west()));
         var provider = (PatternProviderBlockEntity)level.getBlockEntity(test.absolutePos(center.east()));
@@ -166,6 +181,48 @@ public final class AssemblyGameTest {
                 var storage = grid.getStorageService().getInventory();
                 var result = AEItemKey.of(Items.STICK);
                 var service = grid.getCraftingService();
+                if (age == 100) {
+                    test.assertTrue(input.getGridNode().isActive() && output.getGridNode().isActive(), "Buses offline");
+                    for (int slot = 0; slot < sink.getContainerSize(); slot++)
+                        sink.setItem(slot, new ItemStack(Items.STONE, 64));
+                    origin.setItem(0, new ItemStack(Items.DIAMOND, 2));
+                    for (int i = 0; i < 4; i++) input.tickingRequest(input.getGridNode(), 10);
+                    test.assertTrue(origin.isEmpty() && storage.extract(diamond, 2, Actionable.SIMULATE, source) == 2, "Import");
+                    output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(storage.extract(diamond, 2, Actionable.SIMULATE, source) == 2, "Full endpoint");
+                    sink.setItem(0, new ItemStack(Items.DIAMOND, 63));
+                    output.tickingRequest(output.getGridNode(), 10);
+                    output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(sink.getItem(0).getCount() == 64 && storage.extract(diamond, 2, Actionable.SIMULATE, source) == 1,
+                            "Partial export or retry");
+                    sink.setItem(0, ItemStack.EMPTY);
+                    output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(sink.getItem(0).getCount() == 1, "Retry failed");
+                    origin.setItem(0, sink.removeItem(0, 1));
+                    input.tickingRequest(input.getGridNode(), 10);
+                    output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(sink.getItem(0).getCount() == 1 && storage.extract(diamond, 1, Actionable.SIMULATE, source) == 0,
+                            "Circulation generated stock");
+                    return;
+                }
+                if (age == 101) {
+                    long imports = BusTraffic.read(grid, appeng.parts.automation.ImportBusPart.class);
+                    long exports = BusTraffic.read(grid, appeng.parts.automation.ExportBusPart.class);
+                    test.assertTrue(imports == 3 && exports == 3, "Bus counts " + imports + " / " + exports);
+                    test.assertTrue(team.getProgress(task) == 0, "Gross traffic triggered job");
+                    host.removePart(input);
+                    host.removePart(output);
+                    sink.clearContent();
+                    test.setBlock(junction.west(), Blocks.AIR);
+                    test.setBlock(junction.east(), Blocks.AIR);
+                    return;
+                }
+                if (age < 125) {
+                    test.assertTrue(BusTraffic.read(grid, appeng.parts.automation.ImportBusPart.class) == 0
+                            && BusTraffic.read(grid, appeng.parts.automation.ExportBusPart.class) == 0, "Orphan bus history");
+                    return;
+                }
+                if (age == 125) System.out.println("Questweft AE2 physical barrel full partial retry circulation removal passed");
                 if (future == null) {
                     test.assertTrue(storage.insert(AEItemKey.of(Items.OAK_LOG), 1, Actionable.MODULATE, source) == 1, "Input rejected");
                     test.assertTrue(storage.insert(result, 1, Actionable.MODULATE, source) == 1, "Manual insertion failed");

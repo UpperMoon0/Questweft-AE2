@@ -29,9 +29,17 @@ The 19.2.20 molecular assembler bytecode calls CraftingEvent.fireAutoCraftingEve
 
 The combined dedicated-server fixture loaded Questweft and all four integrations. It placed a creative energy cell and an ME drive, bound the drive to an FTB team and measured at least two devices. Removing the drive cleared the recorded progress. This covers one topology and a single active team.
 
-## Acceptance still needed
+## Physical transfer acceptance
 
-In a real pack, test partial acceptance, failed insertion, simulation, external/manual fulfillment, cancellation, missing input, storage full, stalled output retry, split, merge, replacement, unload, save/restart, duplicate links, team isolation and reset. Bind to an authorized location and instance, reacquire the live network after topology changes, deduplicate by live network for measurements and durable job ID for progress, and invalidate uptime when evidence is lost.
+Use a disposable world and the pinned core. On Forge 1.20.1 run `../gradlew -Pacceptance runGameTestServer` from its module. For NeoForge 1.21.1 run `./gradlew -Pacceptance :neoforge-1.21.1:runGameTestServer` at the repository root.
+
+The world fixture connects an importer and exporter to separate barrels. The adapters execute their own transfer code under server control. The harness advances work calls directly to keep retries within one sample window. A full destination refuses two diamonds. A stack of 63 accepts one. Clearing that slot permits one retry. Moving that item through the input again produces gross counts of three in each direction. Removing both devices must clear their sampled traffic. Circulation is valid for transport objectives and proves nothing about manufacturing.
+
+On Forge 1.20.1, a processing pattern sends iron to a barrel. The test removes the assembler and supplies the waiting emerald directly to the CPU. Simulation leaves the task unchanged. A requester that refuses the entire return still leaves one successful CPU job, including after a duplicate insert. Use `requested_assembly` for verified assembler work.
+
+## Remaining acceptance scope
+
+The 1.12.2 transfer hooks have binary contract coverage. Physical endpoint acceptance on that release is outstanding. In-session task restoration does not cover a process restart. Additional pack tests must cover chunk unload during active work, proxy exposure of one backing inventory across mods, uptime after topology changes and independent player synchronization.
 
 ## Network identity across versions
 
@@ -45,7 +53,7 @@ On 15.4.12 and 19.2.20, `StorageImportStrategy.transfer` probes network capacity
 
 ## Filtering drive cells
 
-On Forge 1.12.2 and 1.16.5, the drive exposes handlers through `getCellArray`. A supported `ICellInventory` exposes the installed stack through `getItemStack`. The filter compares its registered item, so changing the stored contents leaves the selected type unchanged. Custom handlers without this inventory remain in the unfiltered count. On Forge 1.20.1 and NeoForge 1.21.1, `DriveBlockEntity.getCellItem` reads the server slot. The adapter pairs it with the live `getOriginalCellInventory` from the same index. Byte counters require a basic inventory.
+On Forge 1.12.2 and 1.16.5, the drive exposes handlers through `getCellArray`. A supported `ICellInventory` exposes the installed stack through `getItemStack`. The filter compares its registered item, so changing the stored contents leaves the selected type unchanged. Custom handlers without this inventory remain in the unfiltered count. On Forge 1.20.1, `DriveBlockEntity.getCellItem` reads the server slot. The adapter pairs it with the live `getOriginalCellInventory` from the same index. Byte counters require a basic inventory.
 
 ## Legacy bus movement
 

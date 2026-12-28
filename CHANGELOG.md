@@ -2,6 +2,8 @@
 
 ## 0.0.1 — Unreleased
 
+- Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal. Added external pattern and requester rejection tests on Forge 1.20.1.
+
 - Added a Forge 1.16.5 integrated factory test for blocked assembler retries and multistage CPU attribution.
 
 - Added `completed_job` for successful root item CPU jobs on all four targets.
