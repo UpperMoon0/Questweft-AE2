@@ -9,7 +9,6 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 | 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests and two-network GameTest passed |
 | 1.21.1 | NeoForge | [neoforge/v19.2.20](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ef54477d756dca07800904777b3b4b1f400f4bcb) · [7Ac6mXbf](https://modrinth.com/mod/ae2/version/7Ac6mXbf) | Network lifecycle and dispatched assembler retry tested |
 | 26.1.2 | NeoForge | [v26.1.16-beta](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/4ea851c222e180dbd2ab30f47bf9c329a8813bd8) · [7Si4j5q4](https://modrinth.com/mod/ae2/version/7Si4j5q4), prerelease only | No build |
-| 26.2 | NeoForge | [v26.2.1-alpha](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ab5c88d17586c071a80991b45b3d7834f4aad189) · [XC5aMAdH](https://modrinth.com/mod/ae2/version/XC5aMAdH), prerelease only | No build |
 
 ## AE2 source notes
 
