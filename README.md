@@ -126,3 +126,5 @@ A local reading follows the bound device. For a shared measurement the adapter s
 Link an active network endpoint. Set `imported_items` or `exported_items` to a minimum of 64, leave the filter empty and use 1200 ticks to require 64 items per rolling second for a minute at 20 TPS. The window covers the previous 20 completed ticks.
 
 The measurement sums actual items accepted by standard storage bus transfer strategies for active import or export buses on the grid. It excludes simulations, refused quantities, direct crafting pushes, fluids and third-party strategies. A bus removed from the active network ceases to contribute. History is transient. Circular routing can satisfy a gross throughput goal. Use `assembly` when production must be verified.
+
+See the [per-version acceptance record](docs/acceptance.md) for reproducible physical transfer checks and outstanding pack scenarios.
