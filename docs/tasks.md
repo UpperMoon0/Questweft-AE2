@@ -14,7 +14,7 @@ Each column represents one loader build. See [dependency pins and testing status
 | `requested_assembly`, `completed_job` | Yes | Yes | Yes | Yes |
 | Total | 28 | 28 | 28 | 28 |
 
-Both 26.x releases have only prerelease AE2 pins in the reviewed matrix.
+Minecraft 26.1.2 has only a prerelease AE2 pin in the reviewed matrix.
 
 ## For players
 
@@ -64,3 +64,9 @@ Choose `imported_items` for items entering the network or `exported_items` for i
 Each sample sums the previous 20 completed ticks from standard active devices. Simulations, rejected quantities, fluid transfers and manual deposits contribute zero. A removed or disconnected device stops contributing. History belongs to the device and network, and clears after server restart. The core's persisted operation windows apply separately to crafting orders.
 
 For a controlled test, isolate one exporter, disable autocrafting, put 64 items in network storage and leave space for only 7 in its destination. After the transfer, the export reading should peak at 7 and fall to zero once the window passes. Filling the destination before the test should keep the reading at zero. A return loop can generate real traffic repeatedly, so reserve progression rewards for committed crafting operations if duplication of credit matters.
+
+## Require both work and an order
+
+The [paired task example](../examples/work-and-order.snbt) gives the task fields for a single quest on 1.21.1. In the native editor create both tasks, leave sequencing off and require both. Keep generated IDs unique when using snippets. Link the molecular assembler and the active CPU source. Encode one oak log into four planks, then two planks into four sticks. Request eight sticks from one log. Expect two requested stick assemblies and one completed stick job. Feeding the CPU externally can satisfy its order, but leaves the assembler requirement unmet.
+
+Each task measures its own events. Work in a prior job can contribute to the operation count. These requirements cannot prove a shared transaction or an item's complete provenance.

@@ -1,0 +1,18 @@
+{
+  tasks: [
+    {
+      id: "6D1B88B100000011"
+      type: "questweft_ae2:requested_assembly"
+      output: "minecraft:stick"
+      count: 2L
+      scope: "LINKED"
+    },
+    {
+      id: "6D1B88B100000012"
+      type: "questweft_ae2:completed_job"
+      output: "minecraft:stick"
+      count: 1L
+      scope: "LINKED"
+    }
+  ]
+}

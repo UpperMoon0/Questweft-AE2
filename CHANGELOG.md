@@ -2,6 +2,8 @@
 
 ## 0.0.1 — Unreleased
 
+- Added a Forge 1.16.5 integrated factory test for blocked assembler retries and multistage CPU attribution.
+
 - Added `completed_job` for successful root item CPU jobs on all four targets.
 - Added `requested_assembly` on every build. The 1.21.1 GameTest verifies one linked team receives one operation across output retries.
 

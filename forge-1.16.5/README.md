@@ -35,3 +35,13 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 Link a molecular assembler. Select `assembly` and set the output to `minecraft:stick`. One successful encoded recipe counts once even when it produces four items. The optional input matches the first occupied slot. The recipe matches the encoded recipe ID. Output retries do not count. Standalone patterns also qualify. Job delivery is a separate event.
 
 For `completed_job`, link a single-block CPU or the crafting core and select the final item output. Leave input and recipe empty. Each successful root job counts once, including jobs with several subcrafts. Matching external inputs can satisfy a waiting CPU. See the [job guide](../docs/tasks.md#count-whole-cpu-jobs) before choosing between CPU and assembler evidence.
+
+## Integrated factory test
+
+From this directory run `../gradlew -PfactoryTest -PquestweftMaven="file://$HOME/.m2/repository" runClient` with the matching core in Maven Local. On a headless host run under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`. This opt-in profile creates a fresh disposable flat world, adds test-only quests and machines and exits on success. Require `QUESTWEFT_AE2_16_OK` in the log. Run a normal build without the profile to produce release jars.
+
+The first powered molecular assembler receives a pushed recipe for nine iron nuggets. The output is blocked. A second request must be rejected, with exactly one assembly and one requested assembly recorded after retries.
+
+The second network has a creative energy cell, one drive with a 1K cell, one 1K CPU, an ME interface and a molecular assembler. Two encoded patterns turn one oak log into four planks and then eight sticks. The CPU must credit exactly one stick order to its own linked team. No plank order or rival credit is allowed. A simulated withdrawal checks all eight sticks are present. Separating the machines and teams also checks attribution.
+
+Use `requested_assembly` for the work and `completed_job` for the order. For a pack that requires both, add them as two required tasks with the same output filter. The CPU accepts externally supplied matching items. Two tasks establish two independent facts and cannot establish the provenance of a particular item.
