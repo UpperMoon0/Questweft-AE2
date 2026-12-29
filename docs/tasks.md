@@ -14,8 +14,12 @@ Each column represents one loader build. See [dependency pins and testing status
 | `requested_assembly`, `completed_job` | Yes | Yes | Yes | Yes |
 | `completed_fluid_job`, `delivered_item`, `delivered_fluid` | No | No | No | Yes |
 | `imported_fluid`, `exported_fluid` | No | No | No | Yes |
-| `peak_channel_percent`, `p2p_channels`, `wireless_users` | No | No | No | Yes |
-| Total | 28 | 28 | 28 | 36 |
+| `peak_channel_percent` | No | No | No | Yes |
+| `p2p_channels`, `wireless_users` | No | Yes | No | Yes |
+| `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
+| Total | 28 | 34 | 28 | 36 |
+
+On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
 See [NeoForge 1.21.1 request and network examples](../neoforge-1.21.1/NETWORK.md) for CPU delivery, active devices, tests and remaining gaps. A refused output can still finish the CPU job. Link the CPU and use `delivered_fluid` with output `minecraft:water` and count 1000 to require one bucket accepted by a requester.
 

@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Documented Forge 1.16.5 requester acceptance, channel use, wireless sessions and measured fluid transfers.
+
 - Added [NeoForge 1.21.1 delivery and grid readings](neoforge-1.21.1/NETWORK.md), including separate counts for finished fluid jobs and accepted mB.
 
 - Included the quest book logo and MIT license in each runtime JAR. Builds resolve the matching Core 0.0.1 from the NsTut Maven repository by default.

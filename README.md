@@ -94,6 +94,17 @@ Bind an active drive to measure all active ME drives on the grid. Leave the filt
 
 Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
 
+### Forge 1.16.5 request and grid readings
+
+| Task | What counts |
+|---|---|
+| `accepted_output` | Items the requester accepted from the linked CPU. Set an optional output item and leave input and recipe blank. |
+| `channel_peak` | Highest percentage of capacity in use on an active channel-carrying node, rounded down |
+| `imported_fluids` | Gross mB drained by fluid import buses over 20 completed ticks |
+| `exported_fluids` | Gross mB accepted by destination tanks over 20 completed ticks |
+
+The [Forge 1.16.5 server trial](docs/evidence/1.16.5/README.md) returned three of eight sticks to the requester. That gives three units of `accepted_output` and one `completed_job`. The other five sticks went into storage. The CPU API in this version accepts item requests only. Use `p2p_channels` and `wireless_users` on the carrier grid and wireless access grid respectively. Occupied tunnels and connected wireless sessions still need live verification.
+
 ### Count molecular assembler crafts
 
 Bind a molecular assembler directly. Choose **Molecular assembler crafts**, set the operation count to 100 and the output to `minecraft:stick`. A recipe making four sticks counts as one operation. The input field matches the first occupied slot in row-major order and accepts substitutions by their actual item ID. The recipe field matches the encoded crafting recipe ID. Blank fields accept any value.
