@@ -219,6 +219,8 @@ public final class LegacyFactoryTest {
                 cpu.getProxy().getStorage().getInventory(channel);
         if (plan == null) {
             ResourceLocation online = new ResourceLocation(LegacyMetrics.ID, "online");
+            check(EditorRules.isFlag(new ResourceLocation("questweft_ae2:online"))
+                    && !EditorRules.isFlag(new ResourceLocation("questweft_ae2:channels")), "Boolean target constraints");
             EditorRules.Rule rule = EditorRules.forMetric(online);
             check(rule.problem("").isEmpty() && rule.problem("minecraft:iron_ingot").equals("questweft.editor.empty"),
                     "Network target must not accept a filter");
