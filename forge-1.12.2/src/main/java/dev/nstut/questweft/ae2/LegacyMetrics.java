@@ -121,6 +121,7 @@ public final class LegacyMetrics {
         shared(event, "imported_items", g -> Traffic.read(g, PartImportBus.class));
         shared(event, "exported_items", g -> Traffic.read(g, PartExportBus.class));
         shared(event, "online", g -> 1);
+        Objective.flag(ID + ":online");
         shared(event, "devices", g -> count(g, m -> true));
         shared(event, "power", g -> (long)g.<IEnergyGrid>getCache(IEnergyGrid.class).getStoredPower());
         shared(event, "power_capacity", g -> (long)g.<IEnergyGrid>getCache(IEnergyGrid.class).getMaxStoredPower());
