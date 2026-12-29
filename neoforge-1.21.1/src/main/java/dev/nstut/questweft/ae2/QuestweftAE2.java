@@ -14,6 +14,7 @@ import appeng.parts.automation.ExportBusPart;
 import appeng.parts.automation.ImportBusPart;
 import appeng.parts.p2p.P2PTunnelPart;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Metrics.Failure;
 import dev.nstut.questweft.api.Processing;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,6 +35,7 @@ public final class QuestweftAE2 {
 
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            ProviderRules.register();
             Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:requested_assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:completed_job", "minecraft:item/redstone");
@@ -43,7 +45,7 @@ public final class QuestweftAE2 {
             grid("channels", "string", g -> Channels.used(g.getPathingService().getChannelMode(),
                     g.getPathingService().getUsedChannels()));
             Metrics.register("questweft_ae2:local_channels", "minecraft:item/string", (target, filter) -> {
-                if (!filter.isEmpty()) return -1;
+                if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
                 var node = resolve(target);
                 if (node == null) return -1;
                 return Channels.free(node.getGrid().getPathingService().getChannelMode(),
@@ -56,11 +58,11 @@ public final class QuestweftAE2 {
             grid("coprocessors", "quartz", g -> g.getCraftingService().getCpus().stream()
                     .mapToLong(ICraftingCPU::getCoProcessors).sum());
             grid("jobs", "clock_00", g -> g.getCraftingService().getCpus().stream().filter(ICraftingCPU::isBusy).count());
-            filtered("item_stock", "iron_ingot", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).map(AEItemKey::of)
+            filtered("item_stock", "iron_ingot", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != net.minecraft.world.item.Items.AIR).map(AEItemKey::of)
                     .map(i -> g.getStorageService().getCachedInventory().get(i)).orElse(-1L));
-            filtered("fluid_stock", "water_bucket", (g, id) -> BuiltInRegistries.FLUID.getOptional(id).map(AEFluidKey::of)
+            filtered("fluid_stock", "water_bucket", (g, id) -> BuiltInRegistries.FLUID.getOptional(id).filter(f -> f != net.minecraft.world.level.material.Fluids.EMPTY).map(AEFluidKey::of)
                     .map(f -> g.getStorageService().getCachedInventory().get(f)).orElse(-1L));
-            filtered("patterns", "paper", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).map(AEItemKey::of)
+            filtered("patterns", "paper", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != net.minecraft.world.item.Items.AIR).map(AEItemKey::of)
                     .map(i -> (long) g.getCraftingService().getCraftingFor(i).size()).orElse(-1L));
             grid("power", "redstone", g -> (long) g.getEnergyService().getStoredPower());
             grid("power_capacity", "redstone", g -> (long) g.getEnergyService().getMaxStoredPower());
@@ -86,7 +88,7 @@ public final class QuestweftAE2 {
                     if (node == null) return -1;
                     var id = filter.isEmpty() ? null : ResourceLocation.tryParse(filter);
                     var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-                    if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return -1;
+                    if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return Metrics.unavailable(Failure.FILTER);
                     var grid = node.getGrid();
                     return samples.get(grid, node.getLevel().getGameTime(), key + "/" + filter,
                             () -> cells(grid, key, item));
@@ -106,7 +108,8 @@ public final class QuestweftAE2 {
             if (result != null && result != node) return null;
             result = node;
         }
-        return result != null && result.isActive() ? result : null;
+        if (result == null) return null;
+        return result.isActive() ? result : Metrics.absent(Failure.NETWORK);
     }
 
     private static long cells(IGrid grid, String key, net.minecraft.world.item.Item item) {
@@ -134,7 +137,7 @@ public final class QuestweftAE2 {
 
     private void grid(String name, String icon, ToLongFunction<IGrid> read) {
         Metrics.register("questweft_ae2:" + name, "minecraft:item/" + icon, (target, filter) -> {
-            if (!filter.isEmpty()) return -1;
+            if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
             var node = resolve(target);
             if (node == null) return -1;
             var grid = node.getGrid();
@@ -150,9 +153,11 @@ public final class QuestweftAE2 {
         Metrics.register("questweft_ae2:" + name, "minecraft:item/" + icon, (target, filter) -> {
             var id = ResourceLocation.tryParse(filter);
             var node = resolve(target);
-            if (node == null || id == null) return -1;
+            if (node == null) return -1;
+            if (id == null) return Metrics.unavailable(Failure.FILTER);
             var grid = node.getGrid();
-            return samples.get(grid, node.getLevel().getGameTime(), name + "/" + id, () -> read.read(grid, id));
+            long value = samples.get(grid, node.getLevel().getGameTime(), name + "/" + id, () -> read.read(grid, id));
+            return value < 0 ? Metrics.unavailable(Failure.FILTER) : value;
         }, QuestweftAE2::networkIdentity);
     }
 }
