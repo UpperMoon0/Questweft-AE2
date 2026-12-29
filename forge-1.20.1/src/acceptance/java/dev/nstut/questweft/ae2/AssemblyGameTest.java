@@ -18,6 +18,7 @@ import appeng.core.definitions.AEItems;
 import appeng.api.stacks.AEItemKey;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.TaskTypes;
+import dev.nstut.questweft.api.EditorRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -74,6 +75,10 @@ public final class AssemblyGameTest {
     }
 
     private static void cpu(GameTestHelper test) {
+        var rule = EditorRules.forMetric(ResourceLocation.parse("questweft_ae2:item_stock"));
+        test.assertTrue(rule.problem("minecraft:iron_ingot").isEmpty(), "Valid item target rejected");
+        test.assertTrue(rule.problem("minecraft:air").equals("questweft.editor.item"), "Invalid item target accepted");
+        test.assertTrue(rule.problem("minecraft:iron_ingot@up").equals("questweft.editor.unsided"), "Side accepted");
         var center = new BlockPos(1, 2, 1);
         var level = test.getLevel();
         test.setBlock(center, AEBlocks.CREATIVE_ENERGY_CELL.block());
