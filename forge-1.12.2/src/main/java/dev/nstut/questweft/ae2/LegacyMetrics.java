@@ -28,6 +28,9 @@ import appeng.api.storage.channels.IFluidStorageChannel;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEFluidStack;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Objective;
+import dev.nstut.questweft.api.Objective.Picker;
+import dev.nstut.questweft.api.Objective.Problem;
 import net.minecraft.tileentity.TileEntity;
 import appeng.api.networking.*;
 import appeng.api.networking.energy.IEnergyGrid;
@@ -50,6 +53,9 @@ public final class LegacyMetrics {
         dev.nstut.questweft.api.Processing.register(event, ID + ":assembly", "minecraft:items/quartz");
         dev.nstut.questweft.api.Processing.register(event, ID + ":requested_assembly", "minecraft:items/quartz");
         dev.nstut.questweft.api.Processing.register(event, ID + ":completed_job", "minecraft:items/redstone");
+        Objective.register(ID + ":item_stock", Picker.ITEM, "items", LegacyMetrics::status);
+        Objective.register(ID + ":patterns", Picker.ITEM, "patterns", LegacyMetrics::status);
+        Objective.register(ID + ":fluid_stock", Picker.TEXT, "mB", LegacyMetrics::status);
         Metrics.register(event, ID + ":item_stock", "minecraft:items/iron_ingot", (tile, filter) -> {
             IGrid net = network(tile);
             if (net == null || !StockFilter.item(filter)) return -1;
@@ -184,9 +190,20 @@ public final class LegacyMetrics {
         return node == null || !node.isActive() ? null : node.getGrid();
     }
 
+    private static Problem status(TileEntity tile) {
+        return tile instanceof IGridHost && network(tile) == null ? Problem.OFFLINE : Problem.FILTER;
+    }
+
+    @SubscribeEvent
+    public static void endTick(net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+        if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) SAMPLES.clear();
+    }
+
     private static final TickSamples<IGrid> SAMPLES = new TickSamples<>();
 
     private static void shared(RegistryEvent.Register<TaskType> event, String name, java.util.function.ToLongFunction<IGrid> probe) {
+        Objective.register(ID + ":" + name, Picker.NONE, name.equals("online") ? "online" : "",
+                LegacyMetrics::status);
         Metrics.register(event, ID + ":" + name, "minecraft:items/quartz", (tile, filter) -> {
             IGrid grid = network(tile);
             return filter.isEmpty() && grid != null
