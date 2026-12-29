@@ -6,6 +6,8 @@ final class ProviderRules {
     private ProviderRules() {}
 
     static void register() {
+        EditorRules.flag("questweft_ae2:online");
+        EditorRules.flag("questweft_ae2:controller");
         for (var metric : new String[]{"online", "controller", "channels", "local_channels", "devices",
                 "cpu_count", "cpu_bytes", "coprocessors", "jobs", "power", "power_capacity", "consumption",
                 "wireless", "importers", "exporters", "imported_items", "exported_items", "p2p"})
