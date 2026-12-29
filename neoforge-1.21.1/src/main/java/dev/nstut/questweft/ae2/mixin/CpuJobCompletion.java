@@ -1,6 +1,10 @@
 package dev.nstut.questweft.ae2.mixin;
 
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEKey;
+import appeng.api.config.Actionable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import appeng.crafting.CraftingLink;
 import appeng.crafting.execution.CraftingCpuLogic;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
@@ -17,6 +21,22 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 abstract class CpuJobCompletion {
     @Shadow @Final private CraftingCPUCluster cluster;
 
+    // One call per offered final stack. Record only the quantity committed by the requester.
+    @Redirect(method = "insert", require = 1, allow = 1, at = @At(value = "INVOKE",
+            target = "Lappeng/crafting/CraftingLink;insert(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;)J"))
+    private long questweft$delivered(CraftingLink link, AEKey key, long amount, Actionable action) {
+        long accepted = link.insert(key, amount, action);
+        if (action == Actionable.MODULATE && accepted > 0 && accepted <= amount && cluster.getSrc() != null
+                && cluster.getSrc().machine().orElse(null) instanceof BlockEntity source) {
+            if (key instanceof AEItemKey item)
+                Processing.recordQuantity(source, "questweft_ae2:delivered_item", new Object(), item.toStack(), accepted);
+            else if (key instanceof AEFluidKey fluid)
+                Processing.recordFluid(source, "questweft_ae2:delivered_fluid", new Object(),
+                        BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString(), accepted);
+        }
+        return accepted;
+    }
+
     // The unsuccessful branch cancels the link instead. Never watch individual grid inserts.
     @Redirect(method = "finishJob(Z)V", require = 1, allow = 1,
             at = @At(value = "INVOKE", target = "Lappeng/crafting/CraftingLink;markDone()V"))
@@ -24,9 +44,13 @@ abstract class CpuJobCompletion {
         var result = cluster.craftingLogic.getFinalJobOutput();
         boolean eligible = !link.isCanceled() && !link.isDone() && result != null && result.amount() > 0;
         link.markDone();
-        if (eligible && !link.isCanceled() && result.what() instanceof AEItemKey item
+        if (eligible && !link.isCanceled()
                 && cluster.getSrc() != null && cluster.getSrc().machine().orElse(null) instanceof BlockEntity source) {
-            Processing.record(source, "questweft_ae2:completed_job", link, null, ItemStack.EMPTY, item.toStack());
+            if (result.what() instanceof AEFluidKey fluid)
+                Processing.recordFluid(source, "questweft_ae2:completed_fluid_job", link,
+                        BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString(), 1);
+            else if (result.what() instanceof AEItemKey item)
+                Processing.record(source, "questweft_ae2:completed_job", link, null, ItemStack.EMPTY, item.toStack());
         }
     }
 }

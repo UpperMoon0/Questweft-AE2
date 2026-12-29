@@ -10,7 +10,8 @@ final class ProviderRules {
         EditorRules.flag("questweft_ae2:controller");
         for (var metric : new String[]{"online", "controller", "channels", "local_channels", "devices",
                 "cpu_count", "cpu_bytes", "coprocessors", "jobs", "power", "power_capacity", "consumption",
-                "wireless", "importers", "exporters", "imported_items", "exported_items", "p2p"})
+                "wireless", "importers", "exporters", "imported_items", "exported_items", "p2p",
+                "imported_fluid", "exported_fluid", "wireless_users", "peak_channel_percent", "p2p_channels"})
             EditorRules.noFilter("questweft_ae2:" + metric);
         for (var metric : new String[]{"item_stock", "patterns"})
             EditorRules.register("questweft_ae2:" + metric, EditorRules.Kind.ITEM, false, false,

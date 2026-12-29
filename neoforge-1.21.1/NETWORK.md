@@ -1,0 +1,30 @@
+# AE2 orders and activity on NeoForge 1.21.1
+
+Use Questweft 0.0.1 with the Processing.registerOutput API. Link the CPU for
+[request tasks](examples/requests.snbt). Choose the condition that matches the quest.
+
+* `completed_job` (item) and `completed_fluid_job` (fluid) each count one positive final CPU order on the successful link completion path. AE2 can finish even if the requester refuses the entire offer. Supplying the expected resources by hand also satisfies an external pattern. Neither proves a machine recipe.
+* `delivered_item` and `delivered_fluid` count the actual amount returned by the link's modulated insert, in items and mB. This measures requester acceptance. Standalone output sent back to grid storage is outside this counter. Later cancellation cannot undo a committed partial delivery.
+* Use `requested_assembly` for molecular assembler work. An external processing pattern alone cannot identify a machine or prove manufacturing.
+
+Use an active grid endpoint for these unfiltered readings.
+
+* `imported_fluid` and `exported_fluid` count gross mB on active buses over the previous 20 complete ticks. Circulation counts again. Item counts are independent.
+* `peak_channel_percent` returns the highest whole percent used on an active cable. No active cable or infinite channels makes this reading unavailable.
+* `p2p_channels` sums outer node channel counts on active linked ME tunnel outputs on the transport grid. A route can traverse multiple tunnels.
+* `wireless_users` counts players with connected wireless terminal menus on this grid.
+
+## Verification
+
+JDK 21, NeoForge 21.1.240, AE2 19.2.20, GuideME 21.1.1. From the repository root, set
+`-PquestweftMaven` to a local repository containing the matching core and run
+`bash gradlew --offline --max-workers=1 -Pacceptance :neoforge-1.21.1:runGameTestServer`.
+Both required tests passed on a disposable server. The powered CPU dispatched iron
+to a barrel for three encoded processing patterns. The fixture manually returned
+products to the CPU with a controlled ICraftingRequester. It observed three
+completions and 0/1 emerald, 1/2 gold ingots and 1000/1000 mB water delivered.
+Simulation, repeated final returns and the second team gave no extra credit.
+Barrel retry, partial transfer, circulation, removal, multistage assembly and
+cancellation passed in the same run. Cable utilization was readable and no tunnels
+were detected on the plain grid. This run did not exercise loaded P2P routes,
+wireless clients, fluid bus tanks or a crash midway through a requester callback.

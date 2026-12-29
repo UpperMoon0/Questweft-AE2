@@ -39,6 +39,9 @@ public final class QuestweftAE2 {
             Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:requested_assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:completed_job", "minecraft:item/redstone");
+            Processing.registerOutput("questweft_ae2:completed_fluid_job", "minecraft:item/bucket", true, true);
+            Processing.registerOutput("questweft_ae2:delivered_item", "minecraft:item/chest", false);
+            Processing.registerOutput("questweft_ae2:delivered_fluid", "minecraft:item/water_bucket", true);
             grid("online", "redstone", g -> 1);
             grid("controller", "comparator", g ->
                     g.getPathingService().getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
@@ -72,6 +75,11 @@ public final class QuestweftAE2 {
             grid("exporters", "hopper", g -> g.getActiveMachines(ExportBusPart.class).size());
             grid("imported_items", "hopper", g -> BusTraffic.read(g, ImportBusPart.class));
             grid("exported_items", "hopper", g -> BusTraffic.read(g, ExportBusPart.class));
+            grid("imported_fluid", "water_bucket", g -> BusTraffic.fluid(g, ImportBusPart.class));
+            grid("exported_fluid", "bucket", g -> BusTraffic.fluid(g, ExportBusPart.class));
+            grid("peak_channel_percent", "string", g -> Channels.peak(g));
+            grid("p2p_channels", "ender_eye", g -> Channels.tunnels(g));
+            grid("wireless_users", "ender_pearl", QuestweftAE2::wirelessUsers);
             grid("p2p", "ender_eye", g -> {
                 long linked = 0;
                 for (var n : g.getNodes()) {
@@ -94,6 +102,21 @@ public final class QuestweftAE2 {
                             () -> cells(grid, key, item));
                 }, QuestweftAE2::networkIdentity);
         });
+    }
+
+    // Only open, connected wireless terminal menus count. Carrying a terminal is insufficient.
+    private static long wirelessUsers(IGrid grid) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || !server.isSameThread()) return -1;
+        long users = 0;
+        for (var player : server.getPlayerList().getPlayers()) {
+            if (player.hasDisconnected() || !(player.containerMenu instanceof appeng.menu.AEBaseMenu menu)
+                    || !(menu.getTarget() instanceof appeng.helpers.WirelessTerminalMenuHost<?> host)
+                    || !host.getLinkStatus().connected()) continue;
+            var node = host.getActionableNode();
+            if (node != null && node.isActive() && node.getGrid() == grid) users++;
+        }
+        return users;
     }
 
     private static IGridNode resolve(BlockEntity target) {

@@ -33,6 +33,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
+import appeng.api.networking.crafting.ICraftingLink;
+import appeng.api.networking.crafting.ICraftingRequester;
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEKey;
+import com.google.common.collect.ImmutableSet;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -123,6 +128,16 @@ public final class AssemblyGameTest {
                 recipe.value().assemble(grid, level.registryAccess()), false, false);
     }
 
+    private static dev.ftb.mods.ftbquests.quest.task.Task order(GameTestHelper test, Quest quest, long id, String name, String output) {
+        var task = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:" + name)).createTask(id, quest);
+        var config = new CompoundTag();
+        config.putLong("count", 2000);
+        config.putString("output", output);
+        task.readData(config, test.getLevel().registryAccess());
+        task.onCreated();
+        return task;
+    }
+
     private static void cpu(GameTestHelper test) {
         var center = new BlockPos(1, 2, 1);
         var level = test.getLevel();
@@ -151,6 +166,17 @@ public final class AssemblyGameTest {
         drive.getInternalInventory().addItems(AEItems.ITEM_CELL_1K.stack());
         provider.getLogic().getPatternInv().addItems(pattern(test, 1, Items.OAK_LOG));
         provider.getLogic().getPatternInv().addItems(pattern(test, 2, Items.OAK_PLANKS));
+        var externalPos = center.east().above();
+        test.setBlock(externalPos, Blocks.BARREL);
+        var receiver = (net.minecraft.world.Container)level.getBlockEntity(test.absolutePos(externalPos));
+        AEKey[] products = {AEItemKey.of(Items.EMERALD), AEItemKey.of(Items.GOLD_INGOT),
+                AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)};
+        long[] sizes = {1, 2, 1000};
+        for (int i = 0; i < products.length; i++) {
+            provider.getLogic().getPatternInv().addItems(PatternDetailsHelper.encodeProcessingPattern(
+                    List.of(new appeng.api.stacks.GenericStack(AEItemKey.of(Items.IRON_INGOT), 1)),
+                    List.of(new appeng.api.stacks.GenericStack(products[i], sizes[i]))));
+        }
 
         var file = ServerQuestFile.INSTANCE;
         var quest = new Quest(53201, new Chapter(53202, file, new ChapterGroup(53203, file)));
@@ -168,8 +194,30 @@ public final class AssemblyGameTest {
         tag.putString("output", "minecraft:oak_planks");
         intermediate.readData(tag, level.registryAccess());
         intermediate.onCreated();
+        var rejected = order(test, quest, 53206, "completed_job", "minecraft:emerald");
+        var partial = order(test, quest, 53207, "completed_job", "minecraft:gold_ingot");
+        var water = order(test, quest, 53208, "completed_fluid_job", "minecraft:water");
+        var accepted = order(test, quest, 53209, "delivered_item", "minecraft:gold_ingot");
+        var refused = order(test, quest, 53210, "delivered_item", "minecraft:emerald");
+        var fluid = order(test, quest, 53211, "delivered_fluid", "minecraft:water");
+        var checks = List.of(rejected, partial, water, accepted, refused, fluid);
+        class Requester implements ICraftingRequester {
+            ICraftingLink link;
+            long limit;
+            int calls;
+            public appeng.api.networking.IGridNode getActionableNode() { return cpu.getCluster().getGrid().getPivot(); }
+            public ImmutableSet<ICraftingLink> getRequestedJobs() { return link == null ? ImmutableSet.of() : ImmutableSet.of(link); }
+            public void jobStateChange(ICraftingLink changed) {}
+            public long insertCraftedItems(ICraftingLink request, AEKey key, long amount, Actionable action) {
+                if (action == Actionable.MODULATE) calls++;
+                return Math.min(amount, limit);
+            }
+        }
+        var requester = new Requester();
         test.onEachTick(new Runnable() {
             boolean submitted;
+            int stage = -1;
+            boolean pending;
             int age;
             java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan> future;
             @Override public void run() {
@@ -182,6 +230,7 @@ public final class AssemblyGameTest {
                 var result = AEItemKey.of(Items.STICK);
                 var service = grid.getCraftingService();
                 if (age == 100) {
+                    test.assertTrue(Channels.peak(grid) >= 0 && Channels.tunnels(grid) == 0, "Channel readings");
                     test.assertTrue(input.getGridNode().isActive() && output.getGridNode().isActive(), "Buses offline");
                     for (int slot = 0; slot < sink.getContainerSize(); slot++)
                         sink.setItem(slot, new ItemStack(Items.STONE, 64));
@@ -233,6 +282,17 @@ public final class AssemblyGameTest {
                             CalculationStrategy.REPORT_MISSING_ITEMS);
                 }
                 if (!future.isDone()) return;
+                if (!submitted && stage >= 0) {
+                    var plan = future.resultNow();
+                    test.assertTrue(!plan.simulation(), "Missing external pattern");
+                    requester.limit = stage == 0 ? 0 : stage == 1 ? 1 : 1000;
+                    requester.calls = 0;
+                    var request = service.submitJob(plan, requester, cluster, true, source);
+                    test.assertTrue(request.successful(), "Request failed " + request.errorCode());
+                    requester.link = request.link();
+                    submitted = true;
+                    return;
+                }
                 if (!submitted) {
                     var plan = future.resultNow();
                     test.assertTrue(!plan.simulation() && plan.patternTimes().size() == 2, "Missing multistage plan");
@@ -249,9 +309,43 @@ public final class AssemblyGameTest {
                 }
                 test.assertTrue(team.getProgress(intermediate) == 0, "Nested pattern counted as CPU completion");
                 test.assertTrue(other.getProgress(task) == 0, "Other team credited");
-                if (cluster.isBusy()) return;
-                test.assertTrue(team.getProgress(task) == 1, "Expected one root job");
-                if (storage.extract(result, 8, Actionable.SIMULATE, source) != 8) return;
+                if (stage < 0) {
+                    if (cluster.isBusy()) return;
+                    test.assertTrue(team.getProgress(task) == 1, "Expected one root job");
+                    if (storage.extract(result, 8, Actionable.SIMULATE, source) != 8) return;
+                    stage = 0;
+                    pending = true;
+                }
+                if (pending) {
+                    test.assertTrue(storage.insert(AEItemKey.of(Items.IRON_INGOT), 1, Actionable.MODULATE, source) == 1,
+                            "Process input refused");
+                    future = service.beginCraftingCalculation(level, () -> new MachineSource(grid::getPivot),
+                            products[stage], sizes[stage], CalculationStrategy.REPORT_MISSING_ITEMS);
+                    submitted = false;
+                    pending = false;
+                    return;
+                }
+                var key = products[stage];
+                var amount = sizes[stage];
+                if (cluster.craftingLogic.getWaitingFor(key) == 0) return;
+                test.assertTrue(receiver.getItem(0).is(Items.IRON_INGOT), "External input not dispatched");
+                receiver.clearContent();
+                long offered = stage == 0 ? 0 : stage == 1 ? 1 : 1000;
+                test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.SIMULATE) == offered
+                        && requester.calls == 0 && team.getProgress(checks.get(stage)) == 0, "Simulation mutated order");
+                test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.MODULATE) == offered
+                        && requester.calls == 1 && !cluster.isBusy(), "Requester acceptance");
+                test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.MODULATE) == 0
+                        && team.getProgress(checks.get(stage)) == 1, "Duplicate or missed completion");
+                test.assertTrue(team.getProgress(refused) == 0 && team.getProgress(accepted) == (stage > 0 ? 1 : 0)
+                        && team.getProgress(fluid) == (stage > 1 ? 1000 : 0), "Requester quantities");
+                for (var check : checks) test.assertTrue(other.getProgress(check) == 0, "Other team credited");
+                if (++stage < 3) {
+                    pending = true;
+                    return;
+                }
+                System.out.println("AE2 external manual returns 3 jobs; requester accepted 0/1, 1/2, 1000/1000 mB");
+                for (var check : checks) check.deleteSelf();
                 task.deleteSelf();
                 intermediate.deleteSelf();
                 bind(level.getServer(), team.getTeamId(), null);
