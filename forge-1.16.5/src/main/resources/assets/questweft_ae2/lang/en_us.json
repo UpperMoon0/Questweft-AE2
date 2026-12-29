@@ -1,4 +1,12 @@
 {
+  "questweft.metric.questweft_ae2.item_stock.unit": " items",
+  "questweft.metric.questweft_ae2.fluid_stock.unit": " mB",
+  "questweft.metric.questweft_ae2.channels.unit": " channels",
+  "questweft.metric.questweft_ae2.local_channels.unit": " channels",
+  "questweft.metric.questweft_ae2.online.unit": " networks",
+  "questweft.metric.questweft_ae2.channels.low": "Check device power and the cable route to the controller.",
+  "questweft.metric.questweft_ae2.local_channels.low": "Free a channel or upgrade the cable.",
+  "questweft.metric.questweft_ae2.item_stock.low": "Check ME storage cells and import buses.",
   "ftbquests.task.questweft_ae2.online": "AE2 · ME network online",
   "ftbquests.task.questweft_ae2.online.threshold": "Target",
   "ftbquests.task.questweft_ae2.online.comparison": "Comparison",

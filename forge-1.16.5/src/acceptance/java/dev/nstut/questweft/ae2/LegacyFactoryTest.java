@@ -6,6 +6,8 @@ import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.*;
 
 import net.minecraft.block.Block;
+import dev.nstut.questweft.api.EditorRules;
+import dev.nstut.questweft.api.Metrics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.MainMenuScreen;
 import net.minecraft.inventory.CraftingInventory;
@@ -85,7 +87,7 @@ public final class LegacyFactoryTest {
     }
 
     static TeamData bind(ServerWorld level, TileEntity machine) throws Exception {
-        TeamData team = file.getData(UUID.randomUUID());
+        TeamData team = file.getData(new UUID(16, machine == assembler ? 5 : 6));
         Class<?> cl = Class.forName("dev.nstut.questweft.Bindings");
         java.lang.reflect.Method of =
                 cl.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
@@ -144,6 +146,7 @@ public final class LegacyFactoryTest {
     static appeng.tile.crafting.CraftingTileEntity cpu;
     static java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingJob> plan;
     static boolean sent;
+    static TileEntity isolated;
     static Task complete, nested;
 
     static ItemStack encode(ServerWorld level, Item in, int count) {
@@ -215,6 +218,13 @@ public final class LegacyFactoryTest {
         appeng.api.storage.IMEMonitor<appeng.api.storage.data.IAEItemStack> store =
                 cpu.getProxy().getStorage().getInventory(channel);
         if (plan == null) {
+            ResourceLocation online = new ResourceLocation(LegacyMetrics.ID, "online");
+            EditorRules.Rule rule = EditorRules.forMetric(online);
+            check(rule.problem("").isEmpty() && rule.problem("minecraft:iron_ingot").equals("questweft.editor.empty"),
+                    "Network target must not accept a filter");
+            Metrics.Result<Object> offline = Metrics.inspect(() -> Metrics.identity(online, isolated));
+            check(offline.value() == null && offline.reason() == Metrics.Failure.NETWORK, "Missing offline reason");
+            check(Metrics.identity(online, cpu) == cpu.getProxy().getGrid(), "Connected network unavailable");
             check(
                     store.injectItems(
                                     channel.createStack(new ItemStack(Items.OAK_LOG)),
@@ -234,6 +244,10 @@ public final class LegacyFactoryTest {
             check(
                     service.submitJob(plan.get(), null, cluster, true, source) != null,
                     "Submit failed");
+            CompoundNBT snapshot = new CompoundNBT();
+            cluster.writeToNBT(snapshot);
+            check(snapshot.contains("finalOutput") && !snapshot.getList("tasks", 10).isEmpty()
+                    && team.getProgress(complete) == 0, "Missing pending CPU work or premature credit");
             sent = true;
         }
         if (tick % 20 == 0)
@@ -254,7 +268,7 @@ public final class LegacyFactoryTest {
                     "CPU attribution");
             check(
                     store.extractItems(
-                                            channel.createStack(new ItemStack(Items.STICK, 8)),
+                                            channel.createStack(new ItemStack(Items.STICK, 9)),
                                             appeng.api.config.Actionable.SIMULATE,
                                             source)
                                     .getStackSize()
@@ -283,6 +297,7 @@ public final class LegacyFactoryTest {
             assembly = task("questweft_ae2:assembly", "iron_nugget");
             pushed = task("questweft_ae2:requested_assembly", "iron_nugget");
             start(level, pos.above(3));
+            isolated = block(level, pos.above(6), "appliedenergistics2:drive");
             placeAeFaces(level, pos.above(3).south());
             file.refreshIDMap();
         }

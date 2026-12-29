@@ -27,6 +27,7 @@ import appeng.api.storage.channels.IFluidStorageChannel;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEFluidStack;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.Metrics.Failure;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -49,33 +50,36 @@ public final class LegacyMetrics {
     }
 
     private static void register() {
+        ProviderRules.register();
         dev.nstut.questweft.api.Processing.register(ID + ":assembly", "minecraft:item/quartz");
         dev.nstut.questweft.api.Processing.register(ID + ":requested_assembly", "minecraft:item/quartz");
         dev.nstut.questweft.api.Processing.register(ID + ":completed_job", "minecraft:item/redstone");
         Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
             IGrid net = network(tile);
-            if (net == null || !StockFilter.item(filter)) return -1;
+            if (net == null) return -1;
+            if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
             Item item = ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter)) : null;
-            if (item == null) return -1;
+            if (item == null) return Metrics.unavailable(Failure.FILTER);
             ItemStack query = new ItemStack(item);
             IItemStorageChannel channel = appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class);
             IAEItemStack key = channel.createStack(query);
-            if (key == null) return -1;
+            if (key == null) return Metrics.unavailable(Failure.FILTER);
             IAEItemStack result = net.<IStorageGrid>getCache(IStorageGrid.class)
                     .getInventory(channel).getStorageList().findPrecise(key);
             return result == null ? 0L : result.getStackSize();
         }, LegacyMetrics::network);
         Metrics.register(ID + ":fluid_stock", "minecraft:item/water_bucket", (tile, filter) -> {
             IGrid net = network(tile);
-            if (net == null || !StockFilter.fluid(filter)) return -1;
+            if (net == null) return -1;
+            if (!StockFilter.fluid(filter)) return Metrics.unavailable(Failure.FILTER);
             net.minecraft.fluid.Fluid fluid = ForgeRegistries.FLUIDS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.FLUIDS.getValue(new ResourceLocation(filter)) : null;
-            if (fluid == null) return -1;
+            if (fluid == null) return Metrics.unavailable(Failure.FILTER);
             FluidStack query = new FluidStack(fluid, 1);
             IFluidStorageChannel channel = appeng.core.Api.instance().storage().getStorageChannel(IFluidStorageChannel.class);
             IAEFluidStack key = channel.createStack(query);
-            if (key == null) return -1;
+            if (key == null) return Metrics.unavailable(Failure.FILTER);
             IAEFluidStack result = net.<IStorageGrid>getCache(IStorageGrid.class)
                     .getInventory(channel).getStorageList().findPrecise(key);
             return result == null ? 0L : result.getStackSize();
@@ -83,7 +87,8 @@ public final class LegacyMetrics {
         shared("controller", g -> g.<IPathingGrid>getCache(IPathingGrid.class).getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
         shared("channels", LegacyMetrics::channels);
         Metrics.register(ID + ":local_channels", "minecraft:item/quartz", (tile, filter) -> {
-            if (!filter.isEmpty() || network(tile) == null || !AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
+            if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
+            if (network(tile) == null || !AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
             IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
             if (!(node instanceof GridNode)) return -1;
             java.util.Set<GridFlags> flags = node.getGridBlock().getFlags();
@@ -99,21 +104,22 @@ public final class LegacyMetrics {
                 IGrid grid = network(tile);
                 if (grid == null) return -1;
                 if (!filter.isEmpty() && (!StockFilter.item(filter)
-                        || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return -1;
+                        || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return Metrics.unavailable(Failure.FILTER);
                 Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
-                if (!filter.isEmpty() && item == null) return -1;
+                if (!filter.isEmpty() && item == null) return Metrics.unavailable(Failure.FILTER);
                 return SAMPLES.get(grid, tile.getLevel().getGameTime(), key + "/" + filter,
                         () -> cells(grid, key, item));
             }, LegacyMetrics::network);
         }
         Metrics.register(ID + ":patterns", "minecraft:item/quartz", (tile, filter) -> {
             IGrid grid = network(tile);
-            if (grid == null || !StockFilter.item(filter)) return -1;
+            if (grid == null) return -1;
+            if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
             ResourceLocation id = new ResourceLocation(filter);
-            if (!ForgeRegistries.ITEMS.containsKey(id)) return -1;
+            if (!ForgeRegistries.ITEMS.containsKey(id)) return Metrics.unavailable(Failure.FILTER);
             ItemStack query = new ItemStack(ForgeRegistries.ITEMS.getValue(id));
             IAEItemStack key = appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class).createStack(query);
-            if (key == null) return -1;
+            if (key == null) return Metrics.unavailable(Failure.FILTER);
             return grid.<ICraftingGrid>getCache(ICraftingGrid.class).getCraftingFor(key, null, 0, tile.getLevel()).size();
         }, LegacyMetrics::network);
         shared("imported_items", g -> Traffic.read(g, ImportBusPart.class));
@@ -185,7 +191,7 @@ public final class LegacyMetrics {
     private static IGrid network(TileEntity tile) {
         if (!(tile instanceof IGridHost)) return null;
         IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
-        return node == null || !node.isActive() ? null : node.getGrid();
+        return node == null || !node.isActive() ? Metrics.absent(Failure.NETWORK) : node.getGrid();
     }
 
     private static final TickSamples<IGrid> SAMPLES = new TickSamples<>();
@@ -193,7 +199,8 @@ public final class LegacyMetrics {
     private static void shared(String name, java.util.function.ToLongFunction<IGrid> probe) {
         Metrics.register(ID + ":" + name, "minecraft:item/quartz", (tile, filter) -> {
             IGrid grid = network(tile);
-            return filter.isEmpty() && grid != null
+            if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
+            return grid != null
                     ? SAMPLES.get(grid, tile.getLevel().getGameTime(), name, () -> probe.applyAsLong(grid)) : -1;
         }, LegacyMetrics::network);
     }
