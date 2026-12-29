@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.0.1 — Unreleased
+## 0.0.1 · Unreleased
+
+- Added a [workshop chapter](examples/README.md) for each supported quest book format, with migration steps and team checks.
 
 - Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal. Added external pattern and requester rejection tests on Forge 1.20.1.
 

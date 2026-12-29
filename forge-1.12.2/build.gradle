@@ -9,6 +9,7 @@ def propertiesFile = new Properties()
 file('../gradle.properties').withInputStream { propertiesFile.load(it) }
 version = propertiesFile.mod_version
 group = 'dev.nstut.questweft'
+apply from: '../gradle/core.gradle'
 sourceCompatibility = targetCompatibility = '1.8'
 minecraft {
     mappings channel:'stable', version:'39-1.12'
@@ -21,10 +22,6 @@ def curseFiles = ['applied-energistics-2-223794': '2747063', 'ftb-quests-289412'
 repositories {
     mavenCentral()
     maven {
-        url = findProperty('questweftMaven') ?: 'https://nstut.cloud/maven'
-        content { includeVersion 'dev.nstut.questweft', 'questweft-forge-1.12.2', '0.0.1' }
-    }
-    maven {
         url = 'https://www.cursemaven.com'
         // ForgeGradle alone must supply the remapped variants.
         content { curseFiles.each { mod, id -> includeVersion 'curse.maven', mod, id } }
@@ -33,7 +30,7 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864'
     curseFiles.each { mod, id -> implementation fg.deobf("curse.maven:${mod}:${id}") }
-    implementation fg.deobf('dev.nstut.questweft:questweft-forge-1.12.2:0.0.1')
+    implementation fg.deobf("dev.nstut.questweft:questweft-forge-1.12.2:${coreVersion}") { transitive = false }
     testImplementation 'junit:junit:4.13.2'
 }
 processResources {
@@ -98,4 +95,14 @@ tasks.withType(JavaExec).configureEach {
     if (name == 'runClient' || name == 'runServer') {
         systemProperty 'fml.coreMods.load', 'dev.nstut.questweft.ae2.launch.CraftPlugin'
     }
+}
+
+apply from: '../gradle/release.gradle'
+
+publishing.publications.mod.pom.withXml {
+    def core = asNode().appendNode('dependencies').appendNode('dependency')
+    core.appendNode('groupId', 'dev.nstut.questweft')
+    core.appendNode('artifactId', 'questweft-forge-1.12.2')
+    core.appendNode('version', coreVersion)
+    core.appendNode('scope', 'runtime')
 }

@@ -4,5 +4,6 @@
   "description": "Team-bound industrial monitoring for FTB Quests",
   "version": "${version}",
   "mcversion": "1.12.2",
+  "logoFile": "questweft_ae2.png",
   "authorList": ["NsTut"]
 }]

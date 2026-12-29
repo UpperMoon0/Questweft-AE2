@@ -1,6 +1,6 @@
 # Questweft AE2 for Forge 1.16.5
 
-Install the matching Questweft core, its FTB dependencies and appliedenergistics2 8.4.7. This adapter is experimental. Use a separate test world. Publish the core locally first and run `../gradlew build -PquestweftMaven="file://$HOME/.m2/repository"` from this directory.
+Install the matching Questweft core, its FTB dependencies and appliedenergistics2 8.4.7. This adapter is experimental. Use a separate test world. With a staged core, run `../gradlew build -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1` from this directory.
 
 The native tasks support team links and the core detection scopes. The following list covers common readings. See the [full task matrix](../docs/tasks.md) for all registered tasks.
 
@@ -38,7 +38,7 @@ For `completed_job`, link a single-block CPU or the crafting core and select the
 
 ## Integrated factory test
 
-From this directory run `../gradlew -PfactoryTest -PquestweftMaven="file://$HOME/.m2/repository" runClient` with the matching core in Maven Local. On a headless host run under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`. This opt-in profile creates a fresh disposable flat world, adds test-only quests and machines and exits on success. Require `QUESTWEFT_AE2_16_OK` in the log. Run a normal build without the profile to produce release jars.
+From this directory run `../gradlew -PfactoryTest -PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1 runClient` with the matching staged core. On a headless host run under Xvfb with `LIBGL_ALWAYS_SOFTWARE=1`. This opt-in profile creates a fresh disposable flat world, adds test-only quests and machines and exits on success. Require `QUESTWEFT_AE2_16_OK` in the log. Run a normal build without the profile to produce release jars.
 
 The first powered molecular assembler receives a pushed recipe for nine iron nuggets. The output is blocked. A second request must be rejected, with exactly one assembly and one requested assembly recorded after retries.
 

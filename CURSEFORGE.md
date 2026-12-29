@@ -9,3 +9,7 @@ The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its depe
 Forge builds target 1.12.2, 1.16.5 and 1.20.1 with 28 tasks. Filter cells by type and count committed molecular assembler crafts. Measure gross import and export rates across all four builds. Separate dispatched patterns, standalone assembly and finished root CPU jobs. Check the version guide for matching dependencies and test status.
 
 [Setup and examples](https://github.com/UpperMoon0/Questweft-AE2) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+
+**0.0.1 development preview** · CurseForge project 1915819 · MIT
+
+Targets Forge 1.12.2, 1.16.5 and 1.20.1 and NeoForge 1.21.1. Requires Questweft Core 0.0.1 (1915813) for the same Minecraft version and loader. Test on a backup before upgrading.

@@ -1,0 +1,28 @@
+# Questweft AE2 workshop
+
+Use a disposable world with the [matching dependencies](../README.md). These chapters are preview fixtures awaiting in-game import checks. The loose SNBT files beside this guide are task fragments for manual editing.
+
+## Install one chapter
+
+Start once to create the quest book, stop the server and back up the world and configuration. Copy only the entry for your version into the server instance. In single-player use the instance's config folder. Check the existing book for IDs starting with `6140` before copying. Never overwrite quests or reuse IDs already assigned to other tasks.
+
+| Target | Copy | Destination |
+|---|---|---|
+| Forge 1.12.2 | [Entire 61400000 folder](legacy/61400000) | `config/ftbquests/normal/chapters/` |
+| Forge 1.16.5, 1.20.1 and NeoForge 1.21.1 | [6140000000000000.snbt](snbt/6140000000000000.snbt) | `config/ftbquests/quests/chapters/` |
+
+Restart and open the chapter in edit mode. Check the task type `questweft_ae2:item_stock`, scope `LINKED`, aggregation `SUM`, minimum 64, duration 100 and zero grace. Give the chapter a display title in the editor if your version uses separate localization. Stop if a task is missing or the server logs a load error. Check dependencies and restore the backup before retrying.
+
+## Play through
+
+Use the Quest Linker on both team placements. Confirm both appear in `/questweft links`. Keep one member online. At 20 TPS, 100 ticks take five seconds.
+
+Link one active ME drive on each of two separate powered grids. Deposit 32 plain iron ingots on each for 100 ticks.
+
+Try two drives on the same grid with only 32 iron ingots total. The grid counts once. Imports can meet stock goals. To count dispatched crafts, bind the molecular assembler and use requested_assembly.
+
+Before completion, unload one linked chunk and check that the timed streak breaks. A rival team without links should get no credit. Repeat with a fresh team after a restart to check that the definitions persisted. Record the build hashes, upstream versions, logs and actual results before adopting the chapter.
+
+## Move between versions
+
+The first task uses legacy `uid` **61400011** and modern `id` **6140000000000011**. Recreate the objective in the destination editor and map references to the saved task IDs. See [fields and migration](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/migration.md) for conversion examples and [ownership](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/scopes.md) for link failures.

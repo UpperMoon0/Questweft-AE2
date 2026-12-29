@@ -1,11 +1,13 @@
 # Questweft AE2
 
-![Project mark](mark.svg)
+<img src="project-icon.png" alt="Questweft AE2" width="96" align="right">
 
 Make an ME network part of the quest. Ask teams to keep a 64K crafting CPU online, route channels, or keep their drives below 80% utilization.
 
 [Task matrix and play guide](docs/tasks.md) · [Version matrix and source review](docs/upstreams.md) · [Example tasks](examples/tasks.snbt) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/UpperMoon0/Questweft-AE2/issues) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
+
+**0.0.1 development preview** · [Import a workshop chapter](examples/README.md) · [Core dependencies](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/compatibility.md) · [MIT license](LICENSE)
 
 ## Minecraft targets
 
@@ -34,7 +36,7 @@ This development target uses Minecraft 1.21.1, Java 21 and NeoForge 21.1.240. In
 ## Authoring
 
 1. As an operator, run `/questweft bind Alex 120 64 -40` in the network's dimension. Substitute a team member and the coordinates of an active ME drive or controller with a single exposed node. Binding replaces the team's previous target. Use `/questweft unbind Alex` to clear it.
-2. In the FTB Quests editor, add a **AE2** task. Choose a minimum, maximum or exact threshold and duration in server ticks. Zero duration requires a single matching reading.
+2. In the FTB Quests editor, add an **AE2** task. Choose a minimum, maximum or exact threshold and duration in server ticks. Zero duration requires a single matching reading.
 3. For **Stored items**, set the filter to `minecraft:iron_ingot`, minimum to 10,000 and duration to 1,200 ticks for one minute at 20 TPS. Set **Largest crafting CPU** to 65,536 bytes for 12,000 ticks to require a single 64K CPU for ten minutes.
 
 [Example task data](examples/tasks.snbt) shows the serialized fields for both tasks. If editing quest files offline, merge the task objects into a quest's tasks list and assign unique IDs.
@@ -112,7 +114,7 @@ Keep a team member online and the target loaded. Check power, the bound block an
 
 Run `python3 tools/check-task-matrix.py` to compare each version column and its task count with the bundled English task names and the reference table.
 
-Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/repository`. The artifact is `dev.nstut.questweft:questweft_ae2-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
+Use Java 21 and `./gradlew :neoforge-1.21.1:build --max-workers=1`. The build resolves a pinned core from NsTut Maven. For local testing, supply a published binary with `-PquestweftMaven=file:///absolute/path/to/new-stage -Pcore_version=0.0.1`. The artifact is `dev.nstut.questweft:questweft_ae2-neoforge-1.21.1:0.0.1`. Add probes during common setup, include editor translations, and return -1 for an unavailable reading. Server samples are shared by network, filter and game tick. See the source notes for lifecycle and acceptance cases.
 
 MIT licensed. Upstream mods are separate dependencies.
 
@@ -128,3 +130,7 @@ Link an active network endpoint. Set `imported_items` or `exported_items` to a m
 The measurement sums actual items accepted by standard storage bus transfer strategies for active import or export buses on the grid. It excludes simulations, refused quantities, direct crafting pushes, fluids and third-party strategies. A bus removed from the active network ceases to contribute. History is transient. Circular routing can satisfy a gross throughput goal. Use `assembly` when production must be verified.
 
 See the [per-version acceptance record](docs/acceptance.md) for reproducible physical transfer checks and outstanding pack scenarios.
+
+## Build against Questweft Core
+
+Normal builds use the matching `dev.nstut.questweft:questweft-<loader>-<minecraft>:0.0.1` binary from `https://nstut.cloud/maven`. Until publication, follow the [staging instructions](https://github.com/UpperMoon0/Questweft/blob/feat/initial-implementation/docs/api.md). Replace the example file URL with the absolute path to your verified Maven stage. Install the runtime JAR for the same loader and game version on both sides.
