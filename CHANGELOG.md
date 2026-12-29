@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Included the quest book logo and MIT license in each runtime JAR. Builds resolve the matching Core 0.0.1 from the NsTut Maven repository by default.
+
 - Added a [workshop chapter](examples/README.md) for each supported quest book format, with migration steps and team checks.
 
 - Added physical transfer tests for refusal, partial acceptance, retries, circulation and device removal. Added external pattern and requester rejection tests on Forge 1.20.1.
