@@ -6,6 +6,14 @@ import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.*;
 
 import net.minecraft.block.Block;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraft.fluid.Fluids;
+import net.minecraft.util.Direction;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import dev.nstut.questweft.api.EditorRules;
 import dev.nstut.questweft.api.Metrics;
 import net.minecraft.client.Minecraft;
@@ -201,6 +209,9 @@ public final class LegacyFactoryTest {
                         .insertItem(1, encode(level, Items.OAK_PLANKS, 2), false)
                         .isEmpty(),
                 "Pattern planks missing");
+        check(drive.getInternalInventory().insertItem(1, new ItemStack(Registry.ITEM.get(
+                new ResourceLocation("appliedenergistics2:1k_fluid_storage_cell"))), false).isEmpty(), "Fluid cell");
+        accepted = task("questweft_ae2:accepted_output", "stick");
         complete = task("questweft_ae2:completed_job", "stick");
         nested = task("questweft_ae2:completed_job", "oak_planks");
     }
@@ -244,7 +255,7 @@ public final class LegacyFactoryTest {
         } else if (!sent && plan.isDone()) {
             check(!plan.get().isSimulation(), "Simulation");
             check(
-                    service.submitJob(plan.get(), null, cluster, true, source) != null,
+                    service.submitJob(plan.get(), new Requester(), cluster, true, source) != null,
                     "Submit failed");
             CompoundNBT snapshot = new CompoundNBT();
             cluster.writeToNBT(snapshot);
@@ -268,13 +279,16 @@ public final class LegacyFactoryTest {
                             && team.getProgress(nested) == 0
                             && ae.getProgress(complete) == 0,
                     "CPU attribution");
+            check(acceptedCount == 3 && team.getProgress(accepted) == 3 && ae.getProgress(accepted) == 0,
+                    "Requester credit " + acceptedCount + " " + team.getProgress(accepted));
+            System.out.println("AE_REQUEST accepted=3 refused=5 jobs=1 other=0");
             check(
                     store.extractItems(
                                             channel.createStack(new ItemStack(Items.STICK, 9)),
                                             appeng.api.config.Actionable.SIMULATE,
                                             source)
                                     .getStackSize()
-                            == 8,
+                            == 5,
                     "Missing output");
             System.out.println("QUESTWEFT_CPU_16_OK");
         }
@@ -304,6 +318,30 @@ public final class LegacyFactoryTest {
             file.refreshIDMap();
         }
         checkAeFaces();
+        if (tick == 220) {
+            BlockPos junction = faces.getTile().getBlockPos();
+            sourceTank = tank(level, junction.above());
+            sinkTank = tank(level, junction.below());
+            appeng.api.definitions.IParts parts = appeng.core.Api.instance().definitions().parts();
+            faces.addPart(parts.fluidImportBus().stack(1), appeng.api.util.AEPartLocation.UP, null,
+                    net.minecraft.util.Hand.MAIN_HAND);
+            faces.addPart(parts.fluidExportBus().stack(1), appeng.api.util.AEPartLocation.DOWN, null,
+                    net.minecraft.util.Hand.MAIN_HAND);
+            inFluid = (appeng.fluids.parts.FluidImportBusPart) faces.getPart(appeng.api.util.AEPartLocation.UP);
+            outFluid = (appeng.fluids.parts.FluidExportBusPart) faces.getPart(appeng.api.util.AEPartLocation.DOWN);
+            outFluid.getConfig().setFluidInSlot(0, appeng.fluids.util.AEFluidStack.fromFluidStack(
+                    new FluidStack(Fluids.WATER, 1000)));
+        }
+        if (tick == 290) moveFluid(
+                () -> { for (int i = 0; i < 64; i++) inFluid.tickingRequest(inFluid.getGridNode(), 10); },
+                () -> { for (int i = 0; i < 64; i++) outFluid.tickingRequest(outFluid.getGridNode(), 10); });
+        if (tick == 292 || tick == 312) {
+            appeng.api.networking.IGrid grid = cpu.getProxy().getGrid();
+            long in = Traffic.read(grid, inFluid.getClass()), out = Traffic.read(grid, outFluid.getClass());
+            System.out.println("AE_FLUID tick=" + tick + " input=" + in + " output=" + out);
+            check(in == (tick == 292 ? 1300 : 0) && in == out && Traffic.read(grid, inlet.getClass()) == 0,
+                    "Fluid totals");
+        }
         if (tick == 80) {
             check(push(level), "push");
             check(!push(level), "retry accepted");
@@ -315,6 +353,10 @@ public final class LegacyFactoryTest {
                     team.getProgress(assembly) == 0 && team.getProgress(pushed) == 0,
                     "Other team credited");
             System.out.println("QUESTWEFT_AE2_16_OK");
+            if (Boolean.getBoolean("questweft.verifyExample")) {
+                verifyExample(0x0000000000A21611L, "completed_job", 1, team, ae);
+                verifyExample(0x0000000000A21612L, "accepted_output", 3, team, ae);
+            }
             passed = true;
         }
     }
@@ -391,5 +433,80 @@ public final class LegacyFactoryTest {
                 faces.removePart(appeng.api.util.AEPartLocation.DOWN, false);
             } else System.out.println("QUESTWEFT_AE_FACE_16_OK");
         }
+    }
+
+    static void verifyExample(long id, String type, int count, TeamData owner, TeamData other) {
+        Task loaded = file.getTask(id);
+        check(loaded != null && loaded.getType().id.equals(new ResourceLocation(LegacyMetrics.ID, type)),
+                "Missing imported task " + type);
+        check(owner.getProgress(loaded) == count && owner.isCompleted(loaded)
+                && other.getProgress(loaded) == 0, "Imported task credit " + type + " " + owner.getProgress(loaded));
+        System.out.println("EXAMPLE " + loaded.getCodeString() + " " + type + " progress=" + count + " other=0");
+    }
+
+    static final class Tank extends net.minecraft.tileentity.BarrelTileEntity {
+        final FluidTank fluid = new FluidTank(1000);
+        final LazyOptional<FluidTank> access = LazyOptional.of(() -> fluid);
+
+        @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction face) {
+            if (cap == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return access.cast();
+            return super.getCapability(cap, face);
+        }
+    }
+
+    static FluidTank sourceTank, sinkTank;
+    static FluidTank tank(ServerWorld level, BlockPos pos) {
+        block(level, pos, "minecraft:barrel");
+        level.removeBlockEntity(pos);
+        Tank holder = new Tank();
+        level.setBlockEntity(pos, holder);
+        return holder.fluid;
+    }
+
+    static void moveFluid(Runnable pull, Runnable send) {
+        sourceTank.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
+        sinkTank.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
+        pull.run();
+        check(sourceTank.isEmpty(), "Fluid import " + sourceTank.getFluidAmount());
+        send.run();
+        check(sinkTank.getFluidAmount() == 1000, "Full destination");
+        sinkTank.drain(200, FluidAction.EXECUTE);
+        send.run();
+        check(sinkTank.getFluidAmount() == 1000, "Partial fluid export " + sinkTank.getFluidAmount());
+        sinkTank.drain(1000, FluidAction.EXECUTE);
+        send.run();
+        check(sinkTank.getFluidAmount() == 800, "Retry fluid export " + sinkTank.getFluidAmount());
+        sourceTank.fill(sinkTank.drain(300, FluidAction.EXECUTE), FluidAction.EXECUTE);
+        pull.run();
+        send.run();
+        check(sinkTank.getFluidAmount() == 800 && sourceTank.isEmpty(), "Fluid circulation");
+    }
+
+    static appeng.fluids.parts.FluidImportBusPart inFluid;
+    static appeng.fluids.parts.FluidExportBusPart outFluid;
+    static Task accepted;
+    static int acceptedCount;
+
+    static final class Requester implements appeng.api.networking.crafting.ICraftingRequester {
+        public appeng.api.networking.IGridNode getActionableNode() {
+            return cpu.getGridNode(appeng.api.util.AEPartLocation.INTERNAL);
+        }
+
+        public com.google.common.collect.ImmutableSet<appeng.api.networking.crafting.ICraftingLink> getRequestedJobs() {
+            return com.google.common.collect.ImmutableSet.of();
+        }
+
+        public appeng.api.storage.data.IAEItemStack injectCraftedItems(
+                appeng.api.networking.crafting.ICraftingLink link, appeng.api.storage.data.IAEItemStack items,
+                appeng.api.config.Actionable mode) {
+            int count = Math.min(3 - acceptedCount, (int) items.getStackSize());
+            if (mode == appeng.api.config.Actionable.MODULATE) acceptedCount += count;
+            if (items.getStackSize() == count) return null;
+            appeng.api.storage.data.IAEItemStack remainder = items.copy();
+            remainder.decStackSize(count);
+            return remainder;
+        }
+
+        public void jobStateChange(appeng.api.networking.crafting.ICraftingLink link) {}
     }
 }

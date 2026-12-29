@@ -1,0 +1,52 @@
+# Forge 1.16.5 storage acceptance
+
+The [dedicated-server log](storage.log.txt) records the run alongside the [loaded mod hashes](mods.sha256). The two adapter jars in that list include disposable fixtures. Keep those jars away from production worlds. The normal build excludes the acceptance source set.
+
+Tested the changes in this evidence commit against base `7556f5f`. The regular Forge build and 15 tests passed, including the ASM checks of pinned call descriptors and counts.
+
+## Results for issues 2 and 3
+
+The 8.4.7 network planned eight sticks from a log through two crafting patterns. A real CPU called a test requester which accepted three sticks and refused five. The test found five in storage, one completed root job, three accepted units, zero intermediate jobs and zero cross-team delivery credit. The separate assembler check accepted one pattern, rejected a retry and counted one assembly plus one requested assembly. These events have different units.
+
+| Objective | Meaning |
+| --- | --- |
+| `questweft_ae2:accepted_output` | Number of items accepted by the requester on the linked CPU. Optional item output filter. A simulated offer, refusal or missing requester contributes zero. External supply can satisfy a request. |
+| `questweft_ae2:completed_job` | One completed root item job, even with refused output. |
+| `questweft_ae2:assembly`, `requested_assembly` | Actual assembler operations, optionally restricted to pushed work. |
+| `questweft_ae2:channel_peak` | Highest whole percent of channel capacity used by an active carrying node on the grid. A low value does not guarantee routability. |
+| `questweft_ae2:p2p_channels` | Sum of channels on the external side of linked active ME tunnel outputs on the carrier grid. |
+| `questweft_ae2:wireless_users` | Connected players with an open wireless terminal whose active access point belongs to this grid. |
+
+The [8.4.7 crafting API](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/api/java/appeng/api/networking/crafting/ICraftingGrid.java#L53-L65) accepts an IAEItemStack target. The [requester callback](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/api/java/appeng/api/networking/crafting/ICraftingRequester.java#L41-L51) uses item stacks too. This version cannot verify fluid jobs through that API. The [CPU](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/main/java/appeng/me/cluster/implementations/CraftingCPUCluster.java#L279-L333) subtracts final output before calling its link. The [link](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/main/java/appeng/crafting/CraftingLink.java#L150-L159) returns the unaccepted remainder. No machine recipe is passed with that response. A processor outside AE2 needs separate machine-side evidence before claiming manufacturing.
+
+This run did not exercise an occupied wireless session, P2P load, component matching, live CPU replacement, external storage identity, grid splits or an external pattern. See [prior restart and assembler recovery](https://github.com/UpperMoon0/Questweft/blob/8e92c79/docs/evidence/1.16.5/storage/assembler-recovery.md) for the interrupted dispatch case.
+
+## Physical transfers
+
+The active devices moved two diamonds into storage and encountered a full destination. After one slot became partially available they exported one diamond and retried the other. Circulating one diamond brought both gross totals to three. Removing the devices cleared the sampled totals.
+
+The `questweft_ae2:imported_fluids` and `exported_fluids` objectives use mB across the last 20 completed ticks. Import counts executed source drains and export counts executed destination fills. The fixture mounted real devices against test barrel entities exposing Forge fluid tanks. It moved 1,000 mB of water, checked a full sink, opened 200 mB, accepted the remaining 800 mB on retry and circulated 300 mB. The observed totals were 1,300 mB in each direction at tick 292, zero at 312, with no item credit for fluid. Gross circulation is intentional.
+
+## Install the playable chapter
+
+With the server stopped, back up the pack configuration and world. Install the matching 1.16.5 core and adapter on both sides. Copy [0000000000A21600.snbt](../../../forge-1.16.5/examples/chapters/0000000000A21600.snbt) to `config/ftbquests/quests/chapters/`. Check for existing IDs before importing. Keep the 16-digit hexadecimal IDs quoted. A changed ID creates a different objective and existing team progress will remain on the old ID.
+
+Craft a Quest Linker with a compass, iron ingot and redstone. Use it on your own crafting storage block in a single-block CPU and run `/questweft links`. The chapter uses `LINKED`, so any of your team's linked sources can contribute. Keep the machine loaded and powered and install the patterns described in the quest book. If progress stalls, check the loaded link, team ownership, actual job source and destination space. Removing a link stops new credit. Completed operations are cumulative and the example sets no rolling time window.
+
+The [saved chapter](0000000000A21600.snbt) and [team ledger](00000000-0000-0010-0000-000000000006.snbt) came from the dedicated test with these exact chapter IDs. The test created its own deterministic team and drove requests using the upstream server API. It did not test every GUI step. The paired negative control team received zero progress.
+
+## Reproduce
+
+To verify the recorded results from this adapter root, run `python3 tools/forge-1.16.5/audit.py`.
+
+Run from the adapter root. Use a Gradle-compatible JDK, a Java 8 toolchain, a local Maven repository with the matching core 0.0.1 and cached upstream dependencies.
+
+~~~sh
+work=$(mktemp -d)
+python3 tools/forge-1.16.5/storage.py "$work/test"
+bash gradlew -p "$work/test" --max-workers=2 -Porg.gradle.java.installations.paths="$JAVA8" -PquestweftMaven="$localMaven" --offline reobfJar
+~~~
+
+The [staging tool](../../../tools/forge-1.16.5/storage.py) copies the module into a new directory, swaps the development-client launcher for a dedicated-server world tick subscriber and positions the fixture near spawn. See [LegacyFactoryTest](../../../forge-1.16.5/src/acceptance/java/dev/nstut/questweft/ae2/LegacyFactoryTest.java) for the tick sequence.
+
+Repeat the same step in the sibling adapter and put both disposable adapter jars from their test build/libs directories on a fresh Forge 36.2.42 server with the dependencies listed in the hash file. Use a fresh disposable flat world, seed 1048576, view distance 3, spawn protection 0, structures disabled, offline mode and loopback only. Copy both example chapters to the server as described above. Start with `-Dquestweft.verifyExample=true`, Java 8, two active processors, a 2 GiB heap and nogui. No player joins. The fixture uses distinct deterministic test teams. Require all six `EXAMPLE` lines across the two adapters, `QUESTWEFT_AE2_16_OK` and `QUESTWEFT_REFINED_STORAGE_16_OK`, then issue `save-all flush` and `stop`. Do not reuse this world or distribute the instrumented jars.

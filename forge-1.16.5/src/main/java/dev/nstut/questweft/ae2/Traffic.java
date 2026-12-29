@@ -44,6 +44,10 @@ public final class Traffic {
         return remainder;
     }
 
+    public static void fluid(AEBasePart bus, int offered, int moved) {
+        if (moved > 0 && moved <= offered) record(bus, offered, offered - moved);
+    }
+
     private static void record(AEBasePart bus, long offered, long refused) {
         if (refused < 0 || refused >= offered) return;
         IGridNode node = bus.getGridNode();

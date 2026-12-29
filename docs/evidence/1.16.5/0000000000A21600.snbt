@@ -1,0 +1,63 @@
+{
+	id: "0000000000A21600"
+	group: ""
+	order_index: 0
+	filename: "0000000000A21600"
+	title: "AE2 orders"
+	default_quest_shape: ""
+	default_hide_dependency_lines: false
+	quests: [
+		{
+			title: "Stick order"
+			x: 0.0d
+			y: 0.0d
+			description: ["Link your crafting CPU. Teach an ME Interface how to turn a log into planks and planks into sticks. Request eight sticks in one job."]
+			id: "0000000000A21601"
+			tasks: [{
+				id: "0000000000A21611"
+				type: "questweft_ae2:completed_job"
+				scope: "LINKED"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:stick"
+				count: 1L
+			}]
+		}
+		{
+			title: "Stock the requester"
+			x: 3.0d
+			y: 0.0d
+			description: ["Set a crafting card in an ME Interface and stock at least three sticks. Leave space and request fresh crafting work. A terminal-only job need not deliver to an automated requester."]
+			id: "0000000000A21602"
+			tasks: [{
+				id: "0000000000A21612"
+				type: "questweft_ae2:accepted_output"
+				scope: "LINKED"
+				aggregation: "SUM"
+				dimension: ""
+				radius: 16
+				corners: ""
+				renew: false
+				window: 0
+				sustain: 0
+				batches: 1
+				consecutive: false
+				best: false
+				recipe: ""
+				input: ""
+				output: "minecraft:stick"
+				count: 3L
+			}]
+		}
+	]
+}

@@ -54,6 +54,7 @@ public final class LegacyMetrics {
         dev.nstut.questweft.api.Processing.register(ID + ":assembly", "minecraft:item/quartz");
         dev.nstut.questweft.api.Processing.register(ID + ":requested_assembly", "minecraft:item/quartz");
         dev.nstut.questweft.api.Processing.register(ID + ":completed_job", "minecraft:item/redstone");
+        dev.nstut.questweft.api.Processing.register(ID + ":accepted_output", "minecraft:item/hopper");
         Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
             IGrid net = network(tile);
             if (net == null) return -1;
@@ -95,6 +96,9 @@ public final class LegacyMetrics {
             return TickSamples.free(flags.contains(GridFlags.CANNOT_CARRY), flags.contains(GridFlags.DENSE_CAPACITY),
                     ((GridNode)node).usedChannels());
         }, tile -> tile);
+        shared("wireless_users", LegacyMetrics::wirelessUsers);
+        shared("p2p_channels", LegacyMetrics::tunnelChannels);
+        shared("channel_peak", LegacyMetrics::peakChannels);
         shared("wireless", g -> count(g, m -> m instanceof IWirelessAccessPoint));
         shared("importers", g -> count(g, m -> m instanceof ImportBusPart || m instanceof FluidImportBusPart));
         shared("exporters", g -> count(g, m -> m instanceof ExportBusPart || m instanceof FluidExportBusPart));
@@ -124,6 +128,8 @@ public final class LegacyMetrics {
         }, LegacyMetrics::network);
         shared("imported_items", g -> Traffic.read(g, ImportBusPart.class));
         shared("exported_items", g -> Traffic.read(g, ExportBusPart.class));
+        shared("imported_fluids", n -> Traffic.read(n, FluidImportBusPart.class));
+        shared("exported_fluids", n -> Traffic.read(n, FluidExportBusPart.class));
         shared("online", g -> 1);
         shared("devices", g -> count(g, m -> true));
         shared("power", g -> (long)g.<IEnergyGrid>getCache(IEnergyGrid.class).getStoredPower());
@@ -136,6 +142,46 @@ public final class LegacyMetrics {
                 .mapToLong(cpu -> cpu.getCoProcessors()).sum());
         shared("jobs", g -> g.<ICraftingGrid>getCache(ICraftingGrid.class).getCpus().stream()
                 .filter(cpu -> cpu.isBusy()).count());
+    }
+
+    private static long wirelessUsers(IGrid grid) {
+        net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return -1;
+        int users = 0;
+        for (net.minecraft.entity.player.ServerPlayerEntity player : server.getPlayerList().getPlayers()) {
+            if (!(player.containerMenu instanceof appeng.container.me.items.WirelessTermContainer)) continue;
+            Object target = ((appeng.container.me.items.WirelessTermContainer) player.containerMenu).getTarget();
+            if (!(target instanceof appeng.helpers.WirelessTerminalGuiObject)) continue;
+            IGridNode node = ((appeng.helpers.WirelessTerminalGuiObject) target).getActionableNode();
+            if (node != null && node.isActive() && node.getGrid() == grid) users++;
+        }
+        return users;
+    }
+
+    private static long tunnelChannels(IGrid grid) {
+        if (!AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
+        long total = 0;
+        for (IGridNode node : grid.getNodes()) {
+            if (!node.isActive() || !(node.getMachine() instanceof appeng.parts.p2p.MEP2PTunnelPart)) continue;
+            appeng.parts.p2p.MEP2PTunnelPart tunnel = (appeng.parts.p2p.MEP2PTunnelPart) node.getMachine();
+            if (node != tunnel.getGridNode() || !linkedOutput(tunnel)) continue;
+            IGridNode outside = tunnel.getExternalFacingNode();
+            if (outside instanceof GridNode && outside.isActive())
+                total += ((GridNode) outside).usedChannels();
+        }
+        return total;
+    }
+
+    private static long peakChannels(IGrid grid) {
+        if (!AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
+        long peak = 0;
+        for (IGridNode node : grid.getNodes()) {
+            if (!node.isActive() || !(node instanceof GridNode) || node.hasFlag(GridFlags.CANNOT_CARRY)) continue;
+            int capacity = node.hasFlag(GridFlags.DENSE_CAPACITY) ? 32 : 8;
+            int used = ((GridNode) node).usedChannels();
+            if (used >= 0 && used <= capacity) peak = Math.max(peak, TickSamples.percent(used, capacity));
+        }
+        return peak;
     }
 
     private static long channels(IGrid grid) {
