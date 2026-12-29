@@ -2,7 +2,7 @@
 
 Make an ME network part of the quest. Ask teams to keep a 64K crafting CPU online, route channels, or keep their drives below 80% utilization.
 
-Add 28 tasks to the FTB Quests editor. Choose a threshold and sustain it for as many ticks as your pack requires. Players can link their own machines with a Quest Linker. Pack authors can also choose a detection area or team claims.
+Choose from 28 shared FTB Quests tasks. NeoForge 1.21.1 adds eight more, including fluid jobs and requester receipts. A finished CPU job can have a refused output. Choose a threshold and sustain it for as many ticks as your pack requires. Players can link their own machines with a Quest Linker. Pack authors can also choose a detection area or team claims.
 
 The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its dependencies, and Applied Energistics 2 19.2.20 and GuideME 21.1.1. Install on both clients and servers.
 

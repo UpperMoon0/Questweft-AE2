@@ -55,6 +55,14 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 |---|---|
 | `requested_assembly` | Pushed molecular assembler crafts |
 | `completed_job` | Finished item CPU jobs |
+| `completed_fluid_job` | Finished fluid CPU jobs |
+| `delivered_item` | Items accepted by the requester |
+| `delivered_fluid` | Fluid accepted by the requester (mB) |
+| `imported_fluid` | Fluid imported in the previous 20 ticks (mB) |
+| `exported_fluid` | Fluid exported in the previous 20 ticks (mB) |
+| `peak_channel_percent` | Highest active cable utilization (%) |
+| `p2p_channels` | Channels on linked ME tunnel output nodes |
+| `wireless_users` | Players using connected wireless terminal menus |
 | `assembly` | Completed molecular assembler operations |
 | `online` | ME network online |
 | `controller` | Formed ME controller |
@@ -96,9 +104,13 @@ Only successfully assembled AE2 crafting patterns qualify. The hook runs after i
 
 For `completed_job`, link the CPU itself. A single crafting storage block is the simplest target. On a larger CPU the source is the crafting core AE2 selects. Use a linked scope covering its candidate blocks if the CPU may reform. Binding only an unrelated drive or an assembler cannot observe these completions.
 
-Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs have no item output and are excluded.
+Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs are excluded from `completed_job`. On NeoForge 1.21.1 use `completed_fluid_job` for them.
 
 **What success means.** The task records AE2 marking the root item job done. The CPU can accept a matching external insertion while waiting, even if a machine did no work. AE2 can also finish when a requester rejects its output. This objective certifies the CPU state transition only. For manufacturing evidence use `requested_assembly` on the assembler. For a reserve use `item_stock`. Keep recipe and ingredient constraints on individual assembly tasks.
+
+### Track accepted quantities on NeoForge 1.21.1
+
+Link the CPU. To measure what the requester accepted, select `delivered_item` or `delivered_fluid`. Set the output ID and leave recipe and input blank. Partial acceptance counts immediately, even if the request is later cancelled. Standalone returns to grid storage are excluded. The [CPU trial](neoforge-1.21.1/NETWORK.md) delivered one of two offered gold ingots and 1,000 mB water. Loaded P2P routes, wireless clients and physical fluid buses remain unverified.
 
 ## Choose a crafting objective
 
