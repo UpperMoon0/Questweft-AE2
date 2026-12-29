@@ -84,6 +84,8 @@ public final class LegacyMetrics {
         }, LegacyMetrics::network);
         shared(event, "controller", g -> g.<IPathingGrid>getCache(IPathingGrid.class).getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
         shared(event, "channels", LegacyMetrics::channels);
+        shared(event, "peak_channel_use", grid -> cables(grid, true));
+        shared(event, "least_free_channels", grid -> cables(grid, false));
         Metrics.register(event, ID + ":local_channels", "minecraft:items/quartz", (tile, filter) -> {
             if (!filter.isEmpty() || network(tile) == null || !AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
             IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
@@ -95,7 +97,7 @@ public final class LegacyMetrics {
         shared(event, "wireless", g -> count(g, m -> m instanceof IWirelessAccessPoint));
         shared(event, "importers", g -> count(g, m -> m instanceof PartImportBus || m instanceof PartFluidImportBus));
         shared(event, "exporters", g -> count(g, m -> m instanceof PartExportBus || m instanceof PartFluidExportBus));
-        shared(event, "p2p", g -> count(g, LegacyMetrics::linkedOutput));
+        shared(event, "p2p", LegacyMetrics::linkedOutputs);
         for (String key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"}) {
             Metrics.register(event, ID + ":" + key, "minecraft:items/quartz", (tile, filter) -> {
                 IGrid grid = network(tile);
@@ -135,18 +137,37 @@ public final class LegacyMetrics {
                 .filter(cpu -> cpu.isBusy()).count());
     }
 
+    private static long cables(IGrid grid, boolean utilization) {
+        if (!AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
+        CableLoad load = new CableLoad();
+        for (IGridNode node : grid.getNodes()) {
+            if (!node.isActive() || !(node.getMachine() instanceof appeng.parts.networking.PartCable)
+                    || node.hasFlag(GridFlags.CANNOT_CARRY)) continue;
+            if (!(node instanceof GridNode)) return -1;
+            load.include(node.hasFlag(GridFlags.DENSE_CAPACITY), ((GridNode)node).usedChannels());
+        }
+        return load.read(utilization);
+    }
+
     private static long channels(IGrid grid) {
         IPathingGrid path = grid.getCache(IPathingGrid.class);
         if (!(path instanceof PathGridCache) || !AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
         return ((PathGridCache)path).getChannelsInUse();
     }
 
-    private static boolean linkedOutput(IGridHost machine) {
-        if (!(machine instanceof PartP2PTunnel)) return false;
-        PartP2PTunnel<?> tunnel = (PartP2PTunnel<?>)machine;
-        if (!tunnel.isOutput()) return false;
-        PartP2PTunnel<?> input = tunnel.getInput();
-        return input != null && input.getGridNode() != null && input.getGridNode().isActive();
+    private static long linkedOutputs(IGrid grid) {
+        long total = 0;
+        for (IGridNode node : grid.getNodes()) {
+            if (!(node.getMachine() instanceof PartP2PTunnel)) continue;
+            PartP2PTunnel<?> tunnel = (PartP2PTunnel<?>)node.getMachine();
+            // ME tunnels also publish an external-facing node on the transported
+            // grid. Only the carrier node owns the frequency and the output.
+            if (!tunnel.isOutput() || node != tunnel.getGridNode() || !node.isActive()) continue;
+            PartP2PTunnel<?> input = tunnel.getInput();
+            IGridNode source = input == null ? null : input.getGridNode();
+            if (source != null && source.isActive() && source.getGrid() == grid) total++;
+        }
+        return total;
     }
 
     private static long count(IGrid grid, java.util.function.Predicate<IGridHost> matches) {
@@ -186,7 +207,11 @@ public final class LegacyMetrics {
     }
 
     private static IGrid network(TileEntity tile) {
-        if (!(tile instanceof IGridHost)) return null;
+        // rv6 can reactivate an old grid after chunk unload while the detached
+        // drive still reports isInvalid() == false. Never follow that endpoint.
+        if (!(tile instanceof IGridHost) || tile.isInvalid() || tile.getWorld() == null
+                || !tile.getWorld().isBlockLoaded(tile.getPos(), false)
+                || tile.getWorld().getTileEntity(tile.getPos()) != tile) return null;
         IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
         return node == null || !node.isActive() ? null : node.getGrid();
     }
@@ -203,7 +228,8 @@ public final class LegacyMetrics {
     private static final TickSamples<IGrid> SAMPLES = new TickSamples<>();
 
     private static void shared(RegistryEvent.Register<TaskType> event, String name, java.util.function.ToLongFunction<IGrid> probe) {
-        Objective.register(ID + ":" + name, Picker.NONE, name.equals("online") ? "online" : "",
+        Objective.register(ID + ":" + name, Picker.NONE, name.equals("online") ? "online"
+                : name.equals("peak_channel_use") ? "%" : name.equals("least_free_channels") ? "channels" : "",
                 LegacyMetrics::status);
         Metrics.register(event, ID + ":" + name, "minecraft:items/quartz", (tile, filter) -> {
             IGrid grid = network(tile);

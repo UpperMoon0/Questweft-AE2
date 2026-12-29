@@ -1,0 +1,18 @@
+{
+    x: 0.0d,
+    y: 0.0d,
+    tasks: [{
+        uid: "007a2003",
+        type: "questweft_ae2:peak_channel_use",
+        scope: "SINGLE",
+        aggregation: "SUM",
+        dimension: "",
+        corners: "",
+        radius: 16,
+        filter: "",
+        comparison: "MINIMUM",
+        threshold: 25L,
+        duration: 100,
+        grace: 0
+    }]
+}

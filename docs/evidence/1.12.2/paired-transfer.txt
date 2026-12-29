@@ -1,0 +1,27 @@
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  item-filters-309674.jar
+80330b1c73c1c96be702a6c7967ea24af2ec61e06445f57171ece45e3dc26b2e  questweft-forge-1.12.2-0.0.1.jar
+f2814ef51c6fc222915c124e2b5a659d703d1541f37e0712a519415febea3e0a  questweft_ae2-forge-1.12.2-0.0.1.jar
+5b9b7ac854f853c5840d785e7a643c2077b1b46e0c7585bc4e82f1989f88d625  trial.jar
+[19:26:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:181]: TRIAL exporters after removal=0
+[19:26:47] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=831 tile=null importers=0 devices=3 flow=0
+[19:26:49] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=860 tile=null importers=0 devices=3 flow=0
+[19:26:51] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=900 tile=null importers=0 devices=3 flow=0
+[19:26:54] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=970 tile=null importers=0 devices=3 flow=0
+[19:26:54] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:148]: TRIAL PASS
+
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  item-filters-309674.jar
+80330b1c73c1c96be702a6c7967ea24af2ec61e06445f57171ece45e3dc26b2e  questweft-forge-1.12.2-0.0.1.jar
+f2814ef51c6fc222915c124e2b5a659d703d1541f37e0712a519415febea3e0a  questweft_ae2-forge-1.12.2-0.0.1.jar
+80f5157846c8936774af43ebd0161663e4139fab21b85091a349dbff53183340  trial.jar
+[19:28:02] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:181]: TRIAL importers after removal=0
+[19:28:02] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=831 tile=null exporters=0 devices=3 flow=0
+[19:28:03] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=860 tile=null exporters=0 devices=3 flow=0
+[19:28:05] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=900 tile=null exporters=0 devices=3 flow=0
+[19:28:09] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL whole tick=970 tile=null exporters=0 devices=3 flow=0
+[19:28:09] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:148]: TRIAL PASS

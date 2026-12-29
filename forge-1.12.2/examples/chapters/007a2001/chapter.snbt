@@ -1,0 +1,6 @@
+{
+	title: "AE2 network lab",
+	always_invisible: false,
+	group: 0,
+	default_quest_shape: ""
+}

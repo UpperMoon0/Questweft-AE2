@@ -41,3 +41,11 @@ Link a molecular assembler. Select `assembly` and set the output to `minecraft:s
 The distributed jar declares a Forge loading plugin for this version. The hook checks the expected upstream method before installing. An unknown method shape leaves crafting progress unavailable. The Gradle client and server tasks load the plugin explicitly.
 
 For `completed_job`, link a single-block CPU or the crafting core and select the final item output. Leave input and recipe empty. Each successful root job counts once, including jobs with several subcrafts. Matching external inputs can satisfy a waiting CPU. See the [job guide](../docs/tasks.md#count-whole-cpu-jobs) before choosing between CPU and assembler evidence.
+
+## Cable bottlenecks
+
+Link an active endpoint such as a drive and leave the filter empty. `peak_channel_use` reads the largest current percentage on any active channel-carrying cable. Each cable's used channels are divided by its capacity (8 normal, 32 dense) and rounded down. `least_free_channels` returns the smallest spare count. The two extremes may occur on different cables. Both are unavailable with channels disabled or no qualifying cable. These readings describe the present network and do not guarantee channel availability along a particular route.
+
+The [chapter](examples/chapters) asks for at least 25% on the busiest cable for 100 consecutive ticks. Link a drive on a network with two or more devices sharing a standard cable. In an isolated profile, copy the chapter folder `007a2001` to `config/ftbquests/normal/chapters/` while stopped. Add its ID to the existing `index.snbt` list. Reserve IDs `007a2001` through `007a2003` and keep the existing index entries. A fresh profile can use the supplied index. See the [server trial](../docs/evidence/1.12.2/traffic.md).
+
+For `p2p`, link a device on the network that owns the tunnel frequency. Each active output with a live input on that network counts once. The ME tunnel's external node on the transported grid contributes zero. See the [paired-grid trial](../docs/evidence/1.12.2/traffic.md#me-tunnel-ownership).
