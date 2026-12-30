@@ -23,7 +23,7 @@ The fixture uses real mod blocks and server FTB tasks. A test-only capability at
 * `completed_job` counts the root CPU transition, including externally supplied items. `assembled_items` counts the actual assembler output, while `assembly` still counts operations. `delivered_items` and `delivered_fluid` measure quantities returned as accepted by the requester. The CPU can mark the order done even after rejection.
 * `fluid_jobs` counts one job per positive fluid completion. `completed_fluid` measures the requested mB of completed CPU orders. The processing filter identifies the unique root processing pattern from the accepted plan. Its ID is `questweft_ae2:pattern/<uuid>`, using the name UUID of the UTF-8 SNBT for the encoded pattern tag. Ambiguous roots have no pattern attribution. The ID is saved with the CPU. An external insertion is not evidence of an external machine recipe.
 * `cells`, `cell_capacity`, `cell_used` and `cell_percent` accept an optional cell ID followed by an optional NBT subset, e.g. `ae2:item_storage_cell_1k{Factory:1b}`. Empty filters still aggregate every active drive. This port predates item data components.
-* `adhoc_free` is the finite controllerless grid budget less used channels. `p2p_channels` sums channel use across linked active ME tunnel outputs. `wireless_clients` counts online players with a wireless terminal session and an active access point on the measured grid. `external_targets` counts distinct loaded block entity positions facing active storage buses.
+* `adhoc_free` is the finite controllerless grid budget less used channels. `p2p_channels` sums channel use across linked active ME tunnel outputs. `wireless_clients` counts online players with a wireless terminal session and an active access point on the measured grid. `external_targets` counts loaded storage bus targets by visible backing storage.
 
 ## Ownership checks
 
@@ -72,3 +72,15 @@ Reproduce with the same build and chapter import commands above. The [additional
 Use a core with `EditorRules.noInput` and `EditorRules.textFilter`. Five CPU and delivery tasks now discard unsupported input selectors on load. The submitted processing pattern remains usable through its stable pattern key. Assembly measurements retain both input and recipe filters. The editor and runtime validate the cell type and SNBT subset, including quoted text with literal @ characters. Filters have a limit of 512 characters and 16 nesting levels. Trailing syntax and malformed tags are rejected.
 
 [Server excerpts and regular build hash](Multi01.txt) are from the same import procedure above with the matching core API.
+
+## CPU dispatch and physical storage
+
+Use `questweft_ae2:cpu_assembly` on the CPU to count molecular assembler operations proven to originate there. The GameTest measures two committed stick crafts on that CPU and zero for both the assembler team and a rival. The assembler team separately measures eight sticks. The CPU measures three crafts including the intermediate planks, unchanged by subsequent manual item and fluid deliveries. Interrupted and cancelled attempts do not add credit.
+
+AE2 15.4.12 calls `ICraftingProvider.pushPattern` in `CraftingCpuLogic.executeCrafting`. A successful synchronous assembler push and provider return must agree on the same pattern instance. The receipt tracks the originating cluster's machine action source and live job link weakly, consumes once at craft time and shares the operation with assembler counters for the same owner. Separate receipts require two distinct, explicitly linked owners. A second fixture links both machines to one team and requires two stick crafts to advance a dependent CPU task once. Removed or inactive sources and cancelled links are excluded. An unobserved, delayed or saved-and-reconstructed push lacks this evidence and receives no CPU assembly credit. `CraftingCpuLogic.insert(AEKey, long, Actionable)` exposes no producer. Manually supplied outputs can complete CPU orders but cannot prove assembly.
+
+The native server menu test uses an offline Forge fake player and a powered access point. It checks an idle terminal, an active host and a closed menu. The host performs the range check. The production metric only reads the host's existing access point.
+
+The native test counts three mounts on two distinct block entities with independent Forge inventory wrappers over one shared container as one backing. An absent endpoint contributes nothing. A wrapper which exposes no underlying identity cannot prove an alias. This fixture uses test capabilities on real blocks, without a graphical client, a second storage mod or a process restart.
+
+[Server excerpts and regular build hash](Mounted04.txt) are from the same import procedure above with the matching core API.

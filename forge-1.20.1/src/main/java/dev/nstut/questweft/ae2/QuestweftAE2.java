@@ -38,6 +38,7 @@ public final class QuestweftAE2 {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ProviderRules.register();
+            Processing.register("questweft_ae2:cpu_assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:requested_assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:completed_job", "minecraft:item/redstone");
@@ -49,7 +50,12 @@ public final class QuestweftAE2 {
             grid("imported_fluid", "water_bucket", g -> BusTraffic.read(g, ImportBusPart.class, true));
             grid("exported_fluid", "water_bucket", g -> BusTraffic.read(g, ExportBusPart.class, true));
             grid("wireless_clients", "ender_pearl", QuestweftAE2::wireless);
-            grid("external_targets", "chest", QuestweftAE2::externalTargets);
+            Metrics.register("questweft_ae2:external_targets", "minecraft:item/chest",
+                    (Metrics.MultiProbe)(target, filter, seen) -> {
+                        if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
+                        var owner = resolve(target);
+                        return owner == null ? -1 : externalTargets(owner.getGrid(), seen);
+                    }, QuestweftAE2::networkIdentity);
             grid("p2p_channels", "ender_eye", g -> tunnels(g, true));
             grid("peak_channel_percent", "string", Channels::peak);
             grid("adhoc_free", "string", g -> {
@@ -106,8 +112,12 @@ public final class QuestweftAE2 {
     }
 
     private static long wireless(IGrid grid) {
+        return wireless(grid, grid.getPivot().getLevel().getServer().getPlayerList().getPlayers());
+    }
+
+    static long wireless(IGrid grid, java.util.Collection<net.minecraft.server.level.ServerPlayer> clients) {
         long count = 0;
-        for (var player : grid.getPivot().getLevel().getServer().getPlayerList().getPlayers()) {
+        for (var player : clients) {
             if (!(player.containerMenu instanceof appeng.menu.AEBaseMenu menu)
                     || !(menu.getTarget() instanceof dev.nstut.questweft.ae2.mixin.WirelessSession session)) continue;
             var point = session.questweft$accessPoint();
@@ -118,14 +128,34 @@ public final class QuestweftAE2 {
     }
 
     static long externalTargets(IGrid grid) {
-        var targets = new java.util.HashSet<net.minecraft.core.GlobalPos>();
+        return externalTargets(grid, new java.util.HashSet<>());
+    }
+
+    // A loaded target can expose the same physical storage through several proxy blocks.
+    private static long externalTargets(IGrid grid, java.util.Set<Object> seen) {
+        var targets = new java.util.HashSet<Object>();
+        var positions = new java.util.HashSet<net.minecraft.core.GlobalPos>();
         for (var bus : grid.getActiveMachines(appeng.parts.storagebus.StorageBusPart.class)) {
+            if (bus.getInternalHandler() == null || bus.getInternalHandler() instanceof appeng.me.storage.NullInventory) continue;
             var level = bus.getGridNode().getLevel();
             var pos = bus.getBlockEntity().getBlockPos().relative(bus.getSide());
+            var face = bus.getSide().getOpposite();
             var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk != null && chunk.getBlockEntity(pos) != null)
-                targets.add(net.minecraft.core.GlobalPos.of(level.dimension(), pos));
+            var endpoint = chunk == null ? null : chunk.getBlockEntity(pos);
+            if (endpoint == null || endpoint.isRemoved()
+                    || !positions.add(net.minecraft.core.GlobalPos.of(level.dimension(), pos))) continue;
+            Object view = endpoint.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face)
+                    .resolve().orElse(null);
+            if (view == null) view = endpoint.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face)
+                    .resolve().orElse(null);
+            var backing = view == null ? endpoint : dev.nstut.questweft.api.StockIdentity.resolve(endpoint, view);
+            if (backing == null || backing instanceof BlockEntity block && block.isRemoved()) return -1;
+            targets.add(backing);
         }
+        if (targets.isEmpty()) return 0;
+        targets.removeAll(seen);
+        if (targets.isEmpty()) return -2;
+        seen.addAll(targets);
         return targets.size();
     }
 

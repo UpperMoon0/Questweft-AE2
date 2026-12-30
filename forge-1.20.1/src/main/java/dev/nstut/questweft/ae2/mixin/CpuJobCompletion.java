@@ -56,6 +56,14 @@ abstract class CpuJobCompletion {
                 ? ResourceLocation.tryParse(tag.getString("questweft:processing_pattern")) : null;
     }
 
+    @Redirect(method = "executeCrafting", require = 1, allow = 1, at = @At(value = "INVOKE",
+            target = "Lappeng/api/networking/crafting/ICraftingProvider;pushPattern(Lappeng/api/crafting/IPatternDetails;[Lappeng/api/stacks/KeyCounter;)Z"))
+    private boolean questweft$dispatch(ICraftingProvider provider, appeng.api.crafting.IPatternDetails plan,
+                                      appeng.api.stacks.KeyCounter[] inputs) {
+        return dev.nstut.questweft.ae2.Dispatch.push(cluster, cluster.craftingLogic.getLastLink(),
+                provider, plan, inputs);
+    }
+
     // CraftingLink.insert returns the requester's actual accepted amount, or zero for no requester.
     @Redirect(method = "insert", require = 1, allow = 1, at = @At(value = "INVOKE",
             target = "Lappeng/crafting/CraftingLink;insert(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;)J"))
