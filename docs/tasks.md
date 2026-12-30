@@ -16,14 +16,16 @@ Each column represents one loader build. See [dependency pins and testing status
 | `delivered_fluid`, `imported_fluid`, `exported_fluid` | No | No | Yes | Yes |
 | `fluid_jobs`, `completed_fluid`, `assembled_items`, `delivered_items` | No | No | Yes | No |
 | `adhoc_free`, `wireless_clients`, `external_targets` | No | No | Yes | No |
-| `peak_channel_percent` | No | No | No | Yes |
+| `peak_channel_percent` | No | No | Yes | Yes |
 | `p2p_channels` | No | Yes | Yes | Yes |
 | `wireless_users` | No | Yes | No | Yes |
 | `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
 | `peak_channel_use`, `least_free_channels` | Yes | No | No | No |
-| Total | 30 | 34 | 39 | 36 |
+| Total | 30 | 34 | 40 | 36 |
 
 On [Forge 1.20.1](evidence/1.20.1/README.md), link the CPU for orders and receipts. In the server trial one completed bucket of water scored one `fluid_jobs`, 1,000 mB of `completed_fluid` and only 250 mB of `delivered_fluid`. For an unambiguous external root, the processing filter can use `questweft_ae2:pattern/<uuid>`, derived from the encoded pattern tag. A manually supplied result can qualify. To require manufactured units, link the molecular assembler and use `assembled_items` instead.
+
+For `peak_channel_percent` on Forge 1.20.1, link an active endpoint and leave the filter empty. The busiest active cable determines the percentage, rounded down. The trial read 25% on the carrier grid. Infinite channels and grids without active cables give no reading.
 
 On [Forge 1.12.2](../forge-1.12.2/README.md#cable-bottlenecks), link a live endpoint and leave the filter empty. A standard cable using two of eight channels reads 25% and has six spare. The highest utilization and fewest free channels may come from different cables. Both readings are unavailable without a qualifying cable or with channels disabled. A low load does not guarantee space along a route. For `p2p`, the [paired-grid trial](evidence/1.12.2/traffic.md#me-tunnel-ownership) counts each linked output on its carrier grid only.
 

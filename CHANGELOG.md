@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Added peak cable utilization to Forge 1.20.1 and verified the [sawmill chapter](docs/evidence/1.20.1/README.md#play-the-chapter) through the FTB Quests server loader.
+
 - Added Forge 1.20.1 objectives for assembled units, fluid orders, accepted deliveries, buses and grid topology. Forge 1.20.1 and NeoForge 1.21.1 now isolate terminal insert credit and count ME tunnel outputs on the carrier grid.
 
 - Added peak cable utilization and minimum spare channels on Forge 1.12.2. Detached hosts no longer supply readings, and ME tunnel outputs count only on the carrier grid.
