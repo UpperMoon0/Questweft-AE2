@@ -2,7 +2,7 @@
 
 The [dedicated-server log](storage.log.txt) records the run alongside the [loaded mod hashes](mods.sha256). The two adapter jars in that list include disposable fixtures. Keep those jars away from production worlds. The normal build excludes the acceptance source set.
 
-Tested the changes in this evidence commit against Forge module base `a6a0811`. The regular Forge build and 18 tests passed, including the ASM checks of pinned call descriptors and counts.
+Tested the changes in this evidence commit against Forge module base `df1319e`. The regular Forge build and 18 tests passed, including the ASM checks of pinned call descriptors and counts.
 
 ## Results for issues 2 and 3
 
@@ -85,6 +85,12 @@ An ambiguous aggregate yields an unavailable reading and zero progress. It canno
 Joining both item grids via a central power cell caused both direct readings to become unavailable at tick 390. Removing the bridge restored the independent readings at tick 500. Both situations left the ambiguous total unavailable.
 
 The fixture separately linked an online goal to a powered network in a remote chunk, released its forced ticket and checked the chunk was absent. Progress reset to zero without loading the chunk. Restoring the ticket produced a new block entity and positive progress on the original link. The old entity stayed unavailable and the control team received zero.
+
+## Double chests and storage bridges
+
+At tick 310, two independent networks exposed opposite halves of one vanilla double chest. Its 32 bread were visible through each network. The linked sum was unavailable with zero progress and `external_targets` counted one. At 320 the team linked one end of each of two separate double chests. The same individual readings then gave 64 progress and two endpoints.
+
+The fixture also placed active storage connections against actual AE2 and Refined Storage interfaces. Both stock probes returned `STRUCTURE` unavailable. These are direct interface tests. They do not simulate arbitrary third-party proxy code. The adapter rejects known network bridges without traversing them. A mod can still conceal common backing behind unrelated endpoints unless it registers a stock resolver.
 
 ## Reproduce
 

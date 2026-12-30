@@ -238,10 +238,14 @@ public final class LegacyMetrics {
             net.minecraft.world.server.ServerWorld world = (net.minecraft.world.server.ServerWorld)tile.getLevel();
             net.minecraft.util.math.BlockPos pos = tile.getBlockPos().relative(bus.getSide().getFacing());
             net.minecraft.world.chunk.Chunk chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk == null) continue;
+            if (chunk == null) {
+                if (kind >= 0) return -1;
+                continue;
+            }
             TileEntity target = chunk.getBlockEntity(pos);
             if (target == null || target.isRemoved()) continue;
-            Object key = new java.util.AbstractMap.SimpleImmutableEntry<>(world.dimension(), pos.immutable());
+            Object key = ExternalBacking.key(world, target, kind >= 0);
+            if (key == null) return -1;
             if (kind >= 0 && (!targets.add(key) || seen.contains(key))) return -1;
             if (kind < 0) targets.add(key);
         }
