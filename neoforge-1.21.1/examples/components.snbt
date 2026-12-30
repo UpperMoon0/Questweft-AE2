@@ -1,0 +1,12 @@
+{
+  "tasks": [
+    {
+      "id": "6D1B88B100000032",
+      "type": "questweft_ae2:cells",
+      "filter": "ae2:item_storage_cell_1k[minecraft:enchantment_glint_override=true]",
+      "threshold": 1,
+      "comparison": "MINIMUM",
+      "duration": 0
+    }
+  ]
+}

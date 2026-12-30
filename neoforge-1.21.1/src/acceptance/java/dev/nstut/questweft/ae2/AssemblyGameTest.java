@@ -183,7 +183,9 @@ public final class AssemblyGameTest {
         for (var pos : List.of(left, right)) {
             test.setBlock(pos.below(), AEBlocks.CREATIVE_ENERGY_CELL.block());
             test.setBlock(pos, AEBlocks.DRIVE.block());
-            probe.drive(pos).getInternalInventory().addItems(AEItems.ITEM_CELL_1K.stack());
+            var stack = AEItems.ITEM_CELL_1K.stack();
+            if (pos.equals(left)) stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            probe.drive(pos).getInternalInventory().addItems(stack);
         }
         test.runAfterDelay(60, () -> {
             test.assertTrue(probe.grid(left) != probe.grid(right), "Initial grids not separate");
@@ -196,6 +198,24 @@ public final class AssemblyGameTest {
         });
         test.runAfterDelay(120, () -> {
             test.assertTrue(probe.grid(left) == probe.grid(right) && probe.stock(left) == 28, "Merge inventory");
+            var cellId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(AEItems.ITEM_CELL_1K.asItem()).toString();
+            var filter = cellId + "[minecraft:enchantment_glint_override=true]";
+            var rule = dev.nstut.questweft.api.EditorRules.forMetric(ResourceLocation.parse("questweft_ae2:cells"));
+            test.assertTrue(rule.problem(filter).isEmpty() && !rule.problem(filter + "junk").isEmpty()
+                    && !rule.problem(cellId + "[unknown:bad=true]").isEmpty(), "Cell filter validation");
+            var invalid = dev.nstut.questweft.api.Metrics.inspect(() -> QuestweftAE2.cells(probe.grid(left), "cells",
+                    dev.nstut.questweft.api.StackFilter.parse("minecraft:stone")));
+            test.assertTrue(!rule.problem("minecraft:stone").isEmpty() && invalid.value() == -1
+                    && invalid.reason() == dev.nstut.questweft.api.Metrics.Failure.FILTER, "Noncell counted as zero");
+            String[] selections = {cellId, filter, cellId + "[minecraft:enchantment_glint_override=false]",
+                    cellId + "[!minecraft:enchantment_glint_override]"};
+            int[] counts = {2, 1, 0, 1};
+            for (int i = 0; i < selections.length; i++) {
+                var match = dev.nstut.questweft.api.StackFilter.parse(selections[i]);
+                test.assertTrue(match != null && QuestweftAE2.cells(probe.grid(left), "cells", match) == counts[i],
+                        "Cell selection " + selections[i]);
+            }
+            System.out.println("AE2 component matching " + cellId + " all=2 present=1 false=0 absent=1");
             test.setBlock(bridge, Blocks.AIR);
         });
         test.runAfterDelay(180, () -> {
@@ -245,6 +265,11 @@ public final class AssemblyGameTest {
             var outer = output.getExternalFacingNode();
             var carried = outer.getGrid();
             test.assertTrue(outer.isActive() && carried != transport && output.getInput() == input, "Missing carried grid");
+            var cell = dev.nstut.questweft.api.StackFilter.parse("ae2:item_storage_cell_1k");
+            var stone = dev.nstut.questweft.api.StackFilter.parse("minecraft:stone");
+            test.assertTrue(cell != null && QuestweftAE2.cells(carried, "cells", cell) == 0
+                    && QuestweftAE2.cells(carried, "cells", stone) == -1, "Empty drive confused invalid and missing cell");
+            System.out.println("AE2 empty drive valid=0 invalid=-1");
             test.assertTrue(Channels.linked(transport) == 1 && Channels.linked(carried) == 0, "Tunnel counted on both grids");
             test.assertTrue(Channels.tunnels(transport) > 0 && Channels.tunnels(carried) == 0, "Missing carried channels");
             System.out.println("AE2 P2P transport=1 carried=0 channels=" + Channels.tunnels(transport));
@@ -299,6 +324,8 @@ public final class AssemblyGameTest {
         var other = file.getOrCreateTeamData(UUID.randomUUID());
         test.assertTrue(bind(level.getServer(), team.getTeamId(), cpu), "CPU binding failed");
         var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:completed_job"));
+        test.assertTrue(dev.nstut.questweft.api.Processing.output(ResourceLocation.parse("questweft_ae2:completed_job")).jobs(),
+                "CPU order must select output only");
         var task = type.createTask(53204, quest);
         var intermediate = type.createTask(53205, quest);
         var tag = new CompoundTag();

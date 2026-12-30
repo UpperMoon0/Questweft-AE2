@@ -16,6 +16,12 @@ final class ProviderRules {
         for (var metric : new String[]{"item_stock", "patterns"})
             EditorRules.register("questweft_ae2:" + metric, EditorRules.Kind.ITEM, false, false,
                     "questweft.editor.item", id -> true);
+        for (var metric : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"}) {
+            String key = "questweft_ae2:" + metric;
+            EditorRules.register(key, EditorRules.Kind.ITEM, true, false, "questweft.editor.item",
+                    id -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).filter(QuestweftAE2::handled).isPresent());
+            EditorRules.itemComponents(key, text -> dev.nstut.questweft.api.StackFilter.parse(text) != null);
+        }
         EditorRules.register("questweft_ae2:fluid_stock", EditorRules.Kind.FLUID, false, false,
                 "questweft.editor.fluid_required", id -> true);
     }

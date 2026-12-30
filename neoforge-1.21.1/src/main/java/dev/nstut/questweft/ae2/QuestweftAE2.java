@@ -13,6 +13,7 @@ import appeng.me.cells.BasicCellInventory;
 import appeng.parts.automation.ExportBusPart;
 import appeng.parts.automation.ImportBusPart;
 import dev.nstut.questweft.api.Metrics;
+import dev.nstut.questweft.api.StackFilter;
 import dev.nstut.questweft.api.Metrics.Failure;
 import dev.nstut.questweft.api.Processing;
 import net.minecraft.core.Direction;
@@ -37,7 +38,7 @@ public final class QuestweftAE2 {
             ProviderRules.register();
             Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:requested_assembly", "minecraft:item/quartz");
-            Processing.register("questweft_ae2:completed_job", "minecraft:item/redstone");
+            Processing.registerOutput("questweft_ae2:completed_job", "minecraft:item/redstone", false, true);
             Processing.registerOutput("questweft_ae2:completed_fluid_job", "minecraft:item/bucket", true, true);
             Processing.registerOutput("questweft_ae2:delivered_item", "minecraft:item/chest", false);
             Processing.registerOutput("questweft_ae2:delivered_fluid", "minecraft:item/water_bucket", true);
@@ -84,12 +85,7 @@ public final class QuestweftAE2 {
                 Metrics.register("questweft_ae2:" + key, "minecraft:item/amethyst_shard", (target, filter) -> {
                     var node = resolve(target);
                     if (node == null) return -1;
-                    var id = filter.isEmpty() ? null : ResourceLocation.tryParse(filter);
-                    var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-                    if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return Metrics.unavailable(Failure.FILTER);
-                    var grid = node.getGrid();
-                    return samples.get(grid, node.getLevel().getGameTime(), key + "/" + filter,
-                            () -> cells(grid, key, item));
+                    return cellReading(node.getGrid(), node.getLevel().getGameTime(), key, filter);
                 }, QuestweftAE2::networkIdentity);
         });
     }
@@ -125,10 +121,23 @@ public final class QuestweftAE2 {
         return result.isActive() ? result : Metrics.absent(Failure.NETWORK);
     }
 
-    private static long cells(IGrid grid, String key, net.minecraft.world.item.Item item) {
-        var totals = new CellTotals<>(item);
+    static boolean handled(net.minecraft.world.item.Item item) {
+        return appeng.api.storage.StorageCells.isCellHandled(item.getDefaultInstance());
+    }
+
+    private long cellReading(IGrid grid, long tick, String key, String filter) {
+        var requested = StackFilter.parse(filter);
+        if (!filter.isEmpty() && (requested == null || !handled(requested.item())))
+            return Metrics.unavailable(Failure.FILTER);
+        return samples.get(grid, tick, key + "/" + filter, () -> cells(grid, key, requested));
+    }
+
+    static long cells(IGrid grid, String key, StackFilter requested) {
+        if (requested != null && !handled(requested.item())) return Metrics.unavailable(Failure.FILTER);
+        var totals = new CellTotals<>(requested == null ? null : requested.item());
         for (var drive : grid.getActiveMachines(DriveBlockEntity.class)) {
             for (int i = 0; i < drive.getCellCount(); i++) {
+                if (requested != null && !requested.matches(drive.getInternalInventory().getStackInSlot(i))) continue;
                 var cell = drive.getOriginalCellInventory(i);
                 if (cell == null) continue;
                 if (cell instanceof BasicCellInventory basic) {

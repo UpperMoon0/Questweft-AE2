@@ -9,7 +9,6 @@ import appeng.crafting.CraftingLink;
 import appeng.crafting.execution.CraftingCpuLogic;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import dev.nstut.questweft.api.Processing;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -67,7 +66,7 @@ abstract class CpuJobCompletion {
                 Processing.recordFluid(source, "questweft_ae2:completed_fluid_job", operation,
                         BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString(), 1);
             else if (result.what() instanceof AEItemKey item)
-                Processing.record(source, "questweft_ae2:completed_job", operation, null, ItemStack.EMPTY, item.toStack());
+                Processing.recordQuantity(source, "questweft_ae2:completed_job", operation, item.toStack(), 1);
         }
     }
 }

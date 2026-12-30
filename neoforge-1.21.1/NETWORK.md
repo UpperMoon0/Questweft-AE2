@@ -2,6 +2,8 @@
 
 Use Questweft 0.0.1 with the Processing.registerOutput API. Link the CPU for
 [request tasks](examples/requests.snbt). Choose the condition that matches the quest.
+Completed orders accept only output filters. Use assembly tasks when an input
+or vanilla crafting recipe is relevant.
 
 * `completed_job` (item) and `completed_fluid_job` (fluid) each count one positive final CPU order on the successful link completion path. AE2 can finish even if the requester refuses the entire offer. Supplying the expected resources by hand also satisfies an external pattern. Neither proves a machine recipe.
 * `delivered_item` and `delivered_fluid` count the actual amount returned by the link's modulated insert, in items and mB. This measures requester acceptance. Standalone output sent back to grid storage is outside this counter. Later cancellation cannot undo a committed partial delivery.
@@ -13,6 +15,27 @@ Use an active grid endpoint for these unfiltered readings.
 * `peak_channel_percent` returns the highest whole percent used on an active cable. No active cable or infinite channels makes this reading unavailable.
 * `p2p_channels` sums outer node channel counts on active linked ME tunnel outputs on the transport grid. A route can traverse multiple tunnels.
 * `wireless_users` counts players with connected wireless terminal menus on this grid.
+
+## Matching mounted cells
+
+Use the matching Questweft 0.0.1 build with StackFilter. Leave the cell filter empty
+to include all installed cells. A populated filter must select an item handled by
+AE2's storage cell registry. For example, stone gives an unavailable reading,
+while a valid unmounted cell type can yield a zero count. The existing bare item
+ID keeps matching every stack of that item. To restrict the [selection](examples/components.snbt),
+append vanilla item components in the filter text. For example,
+`ae2:item_storage_cell_1k[minecraft:enchantment_glint_override=true]` requires
+a true glint override, and `ae2:item_storage_cell_1k[!minecraft:enchantment_glint_override]`
+requires the component to be absent. An explicit false value differs from an
+absent component. Unspecified components, including storage identity, are ignored.
+The filter compares effective component values exactly. Use built-in registries,
+at most 512 characters and at most 16 opening brackets, braces or parentheses.
+Malformed filters and components requiring unavailable registry data are rejected.
+
+AE2 19.2.20 reports measured energy draw through EnergyService.getAvgPowerUsage.
+Its extraction path adds the amount returned to tickDrainPerTick. The service
+smooths drain over time with a 1/40 update weight. The `consumption` task
+multiplies this value by 1000 and truncates to whole milli-AE per tick.
 
 ## Verification
 
@@ -50,3 +73,11 @@ Replacing the second drive left 11 diamonds and the detached entity no longer
 resolved to a grid. This exercises native ME cells. External storage through
 multiple mods, chunk eviction and arbitrary cell component filters remain outside
 this test.
+
+The component test mounted two 1k item cells on merged drives. Both contained
+items, and only one had a glint override. The bare ID selected two cells, true
+selected one, false selected none, and explicit absence selected one. The
+editor rule rejected an unknown component and trailing text.
+On the empty drive of the carried grid, a valid 1k item cell filter read zero
+and stone read unavailable. The populated grid also returned a filter error
+for stone.
