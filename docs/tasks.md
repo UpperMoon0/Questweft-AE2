@@ -13,7 +13,8 @@ Each column represents one loader build. See [dependency pins and testing status
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes |
 | `requested_assembly`, `completed_job` | Yes | Yes | Yes | Yes |
 | `completed_fluid_job`, `delivered_item` | No | No | No | Yes |
-| `delivered_fluid`, `imported_fluid`, `exported_fluid` | No | No | Yes | Yes |
+| `delivered_fluid` | No | No | Yes | Yes |
+| `imported_fluid`, `exported_fluid` | Yes | No | Yes | Yes |
 | `fluid_jobs`, `completed_fluid`, `assembled_items`, `delivered_items` | No | No | Yes | No |
 | `adhoc_free`, `wireless_clients`, `external_targets` | No | No | Yes | No |
 | `peak_channel_percent` | No | No | Yes | Yes |
@@ -21,7 +22,7 @@ Each column represents one loader build. See [dependency pins and testing status
 | `wireless_users` | No | Yes | No | Yes |
 | `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
 | `peak_channel_use`, `least_free_channels` | Yes | No | No | No |
-| Total | 30 | 34 | 40 | 36 |
+| Total | 32 | 34 | 40 | 36 |
 
 On [Forge 1.20.1](evidence/1.20.1/README.md), link the CPU for orders and receipts. In the server trial one completed bucket of water scored one `fluid_jobs`, 1,000 mB of `completed_fluid` and only 250 mB of `delivered_fluid`. For an unambiguous external root, the processing filter can use `questweft_ae2:pattern/<uuid>`, derived from the encoded pattern tag. A manually supplied result can qualify. To require manufactured units, link the molecular assembler and use `assembled_items` instead.
 
@@ -29,11 +30,25 @@ For `peak_channel_percent` on Forge 1.20.1, link an active endpoint and leave th
 
 On [Forge 1.12.2](../forge-1.12.2/README.md#cable-bottlenecks), link a live endpoint and leave the filter empty. A standard cable using two of eight channels reads 25% and has six spare. The highest utilization and fewest free channels may come from different cables. Both readings are unavailable without a qualifying cable or with channels disabled. A low load does not guarantee space along a route. For `p2p`, the [paired-grid trial](evidence/1.12.2/traffic.md#me-tunnel-ownership) counts each linked output on its carrier grid only.
 
+On [Forge 1.12.2](evidence/1.12.2/topology.md#physical-fluid-trial), use `imported_fluid` and `exported_fluid` with no filter. The trailing 20 completed ticks measure gross mB. A full receiver accepted zero. Freeing 125 mB twice allowed 250 mB to leave. Recirculating 125 mB raised each transfer total to 375 mB over the trial.
+
 On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For Forge 1.20.1 and NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
 See [NeoForge 1.21.1 request and network examples](../neoforge-1.21.1/NETWORK.md) for CPU delivery, active devices, tests and remaining gaps. A refused output can still finish the CPU job. Link the CPU and use `delivered_fluid` with output `minecraft:water` and count 1000 to require one bucket accepted by a requester.
 
 Minecraft 26.1.2 has only a prerelease AE2 pin in the reviewed matrix.
+
+## Editing and diagnosing a task
+
+Start with the [stock workshop](../examples/README.md). Reopen the saved task and compare its fields against the [Core field checklist](https://github.com/UpperMoon0/Questweft/blob/9822a86a5e3b987230e9245530b295babdfb7b6a/docs/migration.md#field-checklist). See the [client and server records](acceptance.md#editor-and-chapter-evidence) for coverage by version.
+
+| Fields | Try this | If progress stalls |
+| --- | --- | --- |
+| `type`, task ID | Choose a supported row above and let FTB assign a unique ID. | Restore a missing adapter before saving. Changing the ID disconnects existing progress. |
+| `scope`, `aggregation` | Use `LINKED` and `SUM` for stock across two networks. | Run `/questweft links`. Two endpoints on one network count its stock once. Keep both networks powered and loaded. |
+| `filter`, `comparison`, `threshold` | Select `minecraft:iron_ingot` for item stock and `MINIMUM` 64. Maximum and minimum include equality. | Use a valid cell for capacity tasks. In the [Forge 1.20.1 zero tests](evidence/1.20.1/README.md#invalid-storage-filters-and-zero-goals), an invalid cell never passed. An absent valid type gave zero count, capacity and use, with no percentage. |
+| `duration`, `grace` | Set 100 and 0 for five uninterrupted seconds at 20 TPS. Set duration 0 for one reading. | Grace pauses an observed miss. A missing reading breaks a streak immediately. |
+| `count`, `output`, `input`, `recipe` | On NeoForge select one completed item order with count 1 and output `minecraft:stick`. | Use `assembly` or `requested_assembly` for recipe and first-input constraints. CPU orders and delivery tasks accept output only. |
 
 ## For players
 
@@ -50,6 +65,8 @@ To require four installed 1K item cells, select `cells`, minimum 4, and the vers
 | 1.20.1 and 1.21.1 | `ae2:item_storage_cell_1k` |
 
 Use the same filter for `cell_percent` with maximum 79 to keep those cells below 80% utilization. A large cell of another type cannot dilute their utilization. Zero matching capacity makes this reading unavailable. Leaving the filter empty includes all supported types. Legacy handlers that hide the cell stack count only in the unfiltered total.
+
+On NeoForge 1.21.1 the [cell component example](../neoforge-1.21.1/examples/components.snbt) restricts a cell selection using vanilla component syntax. Plain cell IDs match any components. Invalid filters produce an unavailable reading, even at a zero threshold.
 
 Bus traffic measures gross movement. A loop can satisfy that goal. Use assembler crafts for production. A busy CPU alone cannot prove completion.
 

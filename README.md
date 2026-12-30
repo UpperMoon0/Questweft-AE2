@@ -11,6 +11,8 @@ Make an ME network part of the quest. Ask teams to keep a 64K crafting CPU onlin
 
 On Forge 1.20.1, [import the sawmill chapter](docs/evidence/1.20.1/README.md#play-the-chapter) to try three team goals for production, item orders and fluid orders.
 
+[Editor captures and verified imports](docs/acceptance.md#editor-and-chapter-evidence) · [Field troubleshooting](docs/tasks.md#editing-and-diagnosing-a-task)
+
 ## Minecraft targets
 
 The main guide describes NeoForge 1.21.1. Use the matching loader build on both sides. These experimental ports have separate dependency pins and task lists. Test on a copy of your world.
@@ -94,7 +96,7 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 | `imported_items` | Items imported during the previous 20 ticks |
 | `exported_items` | Items exported during the previous 20 ticks |
 
-Bind an active drive to measure all active ME drives on the grid. Leave the filter blank for all types or enter a cell item ID such as `ae2:item_storage_cell_1k` to restrict counts, byte totals and utilization. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Use `local_channels` for the bound node. On Forge 1.12.2 the [cable chapter](forge-1.12.2/README.md#cable-bottlenecks) measures the whole grid. Link a device on the carrier grid for tunnel outputs. Infinite channel mode disables cable capacity readings. Power and smoothed average drain truncate fractional units.
+Bind an active drive to measure all active ME drives on the grid. Leave the filter blank for all types or enter a cell item ID such as `ae2:item_storage_cell_1k` to restrict counts, byte totals and utilization. On NeoForge 1.21.1 a [component filter](neoforge-1.21.1/NETWORK.md#matching-mounted-cells) can narrow that selection. An explicit false value differs from an absent component. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Use `local_channels` for the bound node. On Forge 1.12.2 the [cable chapter](forge-1.12.2/README.md#cable-bottlenecks) measures the whole grid. Link a device on the carrier grid for tunnel outputs. Infinite channel mode disables cable capacity readings. Power and smoothed average drain truncate fractional units.
 
 Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
 

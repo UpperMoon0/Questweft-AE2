@@ -13,6 +13,7 @@ targets = [column.strip().lower().replace(' ', '-') for column in table[0][1:]]
 assert len(targets) == len(set(targets)), 'duplicate loader column'
 assert all(len(row) == len(targets) + 1 for row in table), 'matrix column count'
 assert set(targets) == {p.name for p in root.glob('*forge-*') if (p / 'src/main').is_dir()}
+release_copy = (root / 'CURSEFORGE.md').read_text()
 all_ids = set()
 for column, target in enumerate(targets, start=1):
     expected = set()
@@ -30,6 +31,10 @@ for column, target in enumerate(targets, start=1):
     keys = json.loads(raw) if language.suffix == '.json' else [line.partition('=')[0] for line in raw.splitlines()]
     actual = {key.split('.')[-1] for key in keys if key.startswith('ftbquests.task.') and key.count('.') == 3}
     assert actual == expected, (target, actual ^ expected)
+    if target.startswith('forge-'):
+        version = target.removeprefix('forge-')
+        count = re.search(r'Forge ' + re.escape(version) + r' has (\d+)\b', release_copy)
+        assert count and int(count.group(1)) == len(actual), (target, 'CurseForge task count')
     all_ids.update(actual)
     print(target, len(expected))
 assert reference == all_ids, reference ^ all_ids
