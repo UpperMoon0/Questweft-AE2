@@ -6,7 +6,7 @@ Choose from 28 shared FTB Quests tasks. NeoForge 1.21.1 adds eight more, includi
 
 The Minecraft 1.21.1 build requires NeoForge, Questweft, FTB Quests and its dependencies, and Applied Energistics 2 19.2.20 and GuideME 21.1.1. Install on both clients and servers.
 
-Forge 1.12.2 has 30 tasks including cable bottlenecks. Forge 1.16.5 has 34 including requester acceptance and fluid transfers. Forge 1.20.1 has 28. Filter cells by type and count committed molecular assembler crafts. Measure gross import and export rates across all four builds. Separate dispatched patterns, standalone assembly and finished root CPU jobs. Check the version guide for matching dependencies and test status.
+Forge 1.12.2 has 30 tasks including cable bottlenecks. Forge 1.16.5 has 34 including requester acceptance and fluid transfers. Forge 1.20.1 has 39, including assembled item counts, accepted deliveries and external storage targets. Filter cells by type and count committed molecular assembler crafts. Measure gross import and export rates across all four builds. Separate dispatched patterns, standalone assembly and finished root CPU jobs. Check the version guide for matching dependencies and test status.
 
 [Setup and examples](https://github.com/UpperMoon0/Questweft-AE2) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 

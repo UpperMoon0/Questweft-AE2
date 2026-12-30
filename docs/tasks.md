@@ -12,17 +12,22 @@ Each column represents one loader build. See [dependency pins and testing status
 | `cpu_count`, `cpu_bytes`, `coprocessors`, `jobs`, `assembly` | Yes | Yes | Yes | Yes |
 | `imported_items`, `exported_items` | Yes | Yes | Yes | Yes |
 | `requested_assembly`, `completed_job` | Yes | Yes | Yes | Yes |
-| `completed_fluid_job`, `delivered_item`, `delivered_fluid` | No | No | No | Yes |
-| `imported_fluid`, `exported_fluid` | No | No | No | Yes |
+| `completed_fluid_job`, `delivered_item` | No | No | No | Yes |
+| `delivered_fluid`, `imported_fluid`, `exported_fluid` | No | No | Yes | Yes |
+| `fluid_jobs`, `completed_fluid`, `assembled_items`, `delivered_items` | No | No | Yes | No |
+| `adhoc_free`, `wireless_clients`, `external_targets` | No | No | Yes | No |
 | `peak_channel_percent` | No | No | No | Yes |
-| `p2p_channels`, `wireless_users` | No | Yes | No | Yes |
+| `p2p_channels` | No | Yes | Yes | Yes |
+| `wireless_users` | No | Yes | No | Yes |
 | `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
 | `peak_channel_use`, `least_free_channels` | Yes | No | No | No |
-| Total | 30 | 34 | 28 | 36 |
+| Total | 30 | 34 | 39 | 36 |
+
+On [Forge 1.20.1](evidence/1.20.1/README.md), link the CPU for orders and receipts. In the server trial one completed bucket of water scored one `fluid_jobs`, 1,000 mB of `completed_fluid` and only 250 mB of `delivered_fluid`. For an unambiguous external root, the processing filter can use `questweft_ae2:pattern/<uuid>`, derived from the encoded pattern tag. A manually supplied result can qualify. To require manufactured units, link the molecular assembler and use `assembled_items` instead.
 
 On [Forge 1.12.2](../forge-1.12.2/README.md#cable-bottlenecks), link a live endpoint and leave the filter empty. A standard cable using two of eight channels reads 25% and has six spare. The highest utilization and fewest free channels may come from different cables. Both readings are unavailable without a qualifying cable or with channels disabled. A low load does not guarantee space along a route. For `p2p`, the [paired-grid trial](evidence/1.12.2/traffic.md#me-tunnel-ownership) counts each linked output on its carrier grid only.
 
-On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
+On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For Forge 1.20.1 and NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
 See [NeoForge 1.21.1 request and network examples](../neoforge-1.21.1/NETWORK.md) for CPU delivery, active devices, tests and remaining gaps. A refused output can still finish the CPU job. Link the CPU and use `delivered_fluid` with output `minecraft:water` and count 1000 to require one bucket accepted by a requester.
 
@@ -50,7 +55,7 @@ Bus traffic measures gross movement. A loop can satisfy that goal. Use assembler
 
 For `completed_job`, link the CPU itself. A single crafting storage block is the simplest target. On a larger CPU the source is the crafting core AE2 selects. Use a linked scope covering its candidate blocks if the CPU may reform. Binding only an unrelated drive or an assembler cannot observe these completions.
 
-Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs are excluded from `completed_job`. On NeoForge 1.21.1 use `completed_fluid_job` for them.
+Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs are excluded from `completed_job`. Count fluid orders with `fluid_jobs` on Forge 1.20.1 or `completed_fluid_job` on NeoForge 1.21.1.
 
 **What success means.** The task records AE2 marking the root item job done. The CPU can accept a matching external insertion while waiting, even if a machine did no work. AE2 can also finish when a requester rejects its output. This objective certifies the CPU state transition only. For manufacturing evidence use `requested_assembly` on the assembler. For a reserve use `item_stock`. Keep recipe and ingredient constraints on individual assembly tasks.
 

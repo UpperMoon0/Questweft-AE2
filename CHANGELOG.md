@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Added Forge 1.20.1 objectives for assembled units, fluid orders, accepted deliveries, buses and grid topology. Forge 1.20.1 and NeoForge 1.21.1 now isolate terminal insert credit and count ME tunnel outputs on the carrier grid.
+
 - Added peak cable utilization and minimum spare channels on Forge 1.12.2. Detached hosts no longer supply readings, and ME tunnel outputs count only on the carrier grid.
 
 - Documented Forge 1.16.5 requester acceptance, channel use, wireless sessions and measured fluid transfers.

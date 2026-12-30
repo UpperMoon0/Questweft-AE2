@@ -96,6 +96,20 @@ Bind an active drive to measure all active ME drives on the grid. Leave the filt
 
 Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
 
+### Forge 1.20.1 production, delivery and topology
+
+| Task | What counts |
+|---|---|
+| `assembled_items` | Items made by the linked molecular assembler |
+| `delivered_items` | Items accepted by the requester from the linked CPU |
+| `fluid_jobs` | Completed root fluid orders |
+| `completed_fluid` | Requested fluid volume of completed CPU orders (mB) |
+| `adhoc_free` | Free channels on a finite grid without a controller |
+| `wireless_clients` | Online wireless terminal users with an active access point on this grid |
+| `external_targets` | Distinct loaded block entity positions facing active storage buses |
+
+Use the [version matrix](docs/tasks.md) to choose the right delivery ID. The [Forge 1.20.1 server trial](docs/evidence/1.20.1/README.md) counted one shared barrel behind two buses. This measures positions, so it cannot prove two different proxies expose independent inventories. For a tagged storage cell, the optional NBT subset filter accepts values such as `ae2:item_storage_cell_1k{Factory:1b}`.
+
 ### Forge 1.16.5 request and grid readings
 
 | Task | What counts |
@@ -117,13 +131,13 @@ Only successfully assembled AE2 crafting patterns qualify. The hook runs after i
 
 For `completed_job`, link the CPU itself. A single crafting storage block is the simplest target. On a larger CPU the source is the crafting core AE2 selects. Use a linked scope covering its candidate blocks if the CPU may reform. Binding only an unrelated drive or an assembler cannot observe these completions.
 
-Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs are excluded from `completed_job`. On NeoForge 1.21.1 use `completed_fluid_job` for them.
+Set output to `minecraft:stick`, leave input and recipe blank and set count to 3. Submit three separate requests for sticks. An order that makes planks and then crafts eight sticks counts once. Cancelling before completion, moving stock on an idle network and individual intermediate crafts add nothing. Item jobs are supported on all four builds. Fluid jobs are excluded from `completed_job`. Count fluid orders with `fluid_jobs` on Forge 1.20.1 or `completed_fluid_job` on NeoForge 1.21.1.
 
 **What success means.** The task records AE2 marking the root item job done. The CPU can accept a matching external insertion while waiting, even if a machine did no work. AE2 can also finish when a requester rejects its output. This objective certifies the CPU state transition only. For manufacturing evidence use `requested_assembly` on the assembler. For a reserve use `item_stock`. Keep recipe and ingredient constraints on individual assembly tasks.
 
 ### Track accepted quantities on NeoForge 1.21.1
 
-Link the CPU. To measure what the requester accepted, select `delivered_item` or `delivered_fluid`. Set the output ID and leave recipe and input blank. Partial acceptance counts immediately, even if the request is later cancelled. Standalone returns to grid storage are excluded. The [CPU trial](neoforge-1.21.1/NETWORK.md) delivered one of two offered gold ingots and 1,000 mB water. Loaded P2P routes, wireless clients and physical fluid buses remain unverified.
+Link the CPU. To measure what the requester accepted, select `delivered_item` or `delivered_fluid`. Set the output ID and leave recipe and input blank. Partial acceptance counts immediately, even if the request is later cancelled. Standalone returns to grid storage are excluded. The [CPU trial](neoforge-1.21.1/NETWORK.md) delivered one of two offered gold ingots and 1,000 mB water. A powered ME tunnel carried one channel. Fluid buses moved water through controlled tank capabilities. Connected wireless clients and crashes during delivery remain unverified.
 
 ## Choose a crafting objective
 
