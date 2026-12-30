@@ -66,3 +66,9 @@ The imported chapter completed all three tasks. Separate teams owned the assembl
 The selector and editor suggestions use AE2 15.4.12 `StorageCells.isCellHandled` on the item’s default stack. The drive uses the same API to recognize storage cells. The optional SNBT subset then narrows matches against installed stacks. Blank filters still aggregate all cells. A custom cell recognized only with special stack data may be unavailable by item ID.
 
 Reproduce with the same build and chapter import commands above. The [additional server run](filters.txt) reads each registered task probe twice in one tick for iron ingots with and without tags, air, an unknown ID, an invalid ID and malformed SNBT. Each returns unavailable with the FILTER diagnostic. In FTB Quests, an iron ingot filter earns no progress under either an exact-zero or a maximum-zero goal. A valid but absent 4k medium satisfies both goals for installed count, usage and capacity. An absent medium has no finite utilization percentage and satisfies neither percentage goal.
+
+## Order filters and tag validation
+
+Use a core with `EditorRules.noInput` and `EditorRules.textFilter`. Five CPU and delivery tasks now discard unsupported input selectors on load. The submitted processing pattern remains usable through its stable pattern key. Assembly measurements retain both input and recipe filters. The editor and runtime validate the cell type and SNBT subset, including quoted text with literal @ characters. Filters have a limit of 512 characters and 16 nesting levels. Trailing syntax and malformed tags are rejected.
+
+[Server excerpts and regular build hash](Multi01.txt) are from the same import procedure above with the matching core API.

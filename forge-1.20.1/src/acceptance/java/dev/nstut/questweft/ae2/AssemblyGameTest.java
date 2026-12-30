@@ -86,9 +86,33 @@ public final class AssemblyGameTest {
             dev.ftb.mods.ftbquests.quest.TeamData team, net.minecraft.server.level.ServerPlayer player,
             net.minecraft.world.level.block.entity.BlockEntity target) {
         long next = 53300;
+        for (String event : List.of("completed_job", "delivered_items", "fluid_jobs", "delivered_fluid", "completed_fluid")) {
+            var key = ResourceLocation.parse("questweft_ae2:" + event);
+            boolean internal = event.startsWith("internal_");
+            var settings = new net.minecraft.nbt.CompoundTag();
+            settings.putString("recipe", "questweft:pattern/example");
+            settings.putString("input", "minecraft:stick");
+            settings.putString("output", "minecraft:water");
+            var task = TaskTypes.TYPES.get(key).createTask(next++, quest);
+            task.readData(settings);
+            var saved = new net.minecraft.nbt.CompoundTag();
+            task.writeData(saved);
+            test.assertTrue(EditorRules.inputSupported(key) == internal && EditorRules.recipeSupported(key) != internal
+                    && saved.getString("input").equals(internal ? "minecraft:stick" : "")
+                    && saved.getString("recipe").equals(internal ? "" : "questweft:pattern/example")
+                    && saved.getString("output").equals("minecraft:water"), "Unsupported selector on " + event);
+        }
         var file = ServerQuestFile.INSTANCE;
         for (var metric : List.of("cells", "cell_capacity", "cell_used", "cell_percent")) {
             var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:" + metric));
+            var rule = EditorRules.forMetric(ResourceLocation.parse("questweft_ae2:" + metric));
+            String base = "ae2:item_storage_cell_1k";
+            test.assertTrue(rule.problem("").isEmpty() == true
+                    && rule.problem(base + "{Factory:1b}").isEmpty()
+                    && rule.problem(base + "{Label:'@[[['}").isEmpty()
+                    && !rule.problem(base + "{Factory:1b}junk").isEmpty()
+                    && !rule.problem(base + "{A:".repeat(17) + "0" + "}".repeat(17)).isEmpty()
+                    && !rule.problem("minecraft:iron_ingot").isEmpty(), "Editor medium rules " + metric);
             for (String comparison : List.of("EXACT", "MAXIMUM")) {
                 var task = type.createTask(next++, quest);
                 var settings = new net.minecraft.nbt.CompoundTag();
@@ -123,6 +147,7 @@ public final class AssemblyGameTest {
             }
         }
         file.refreshIDMap();
+        System.out.println("Questweft AE2 order selector normalization and bounded SNBT editor checks passed");
         System.out.println("Questweft AE2 four cell metrics invalid FILTER twice, EXACT and MAXIMUM zero rejected, valid absent counts zero");
     }
 
