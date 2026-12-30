@@ -64,7 +64,7 @@ public final class AssemblyGameTest {
                 240, 0, true, AssemblyGameTest::verify),
                 new TestFunction("assembly", "topology", "questweft_ae2:empty", 340, 0, true, AssemblyGameTest::topology),
                 new TestFunction("assembly", "tunnel", "questweft_ae2:empty", 240, 0, true, AssemblyGameTest::tunnel),
-                new TestFunction("assembly", "cpu_completion", "questweft_ae2:empty", 600, 0, true, AssemblyGameTest::cpu));
+                new TestFunction("assembly", "cpu_completion", "questweft_ae2:empty", 900, 0, true, AssemblyGameTest::cpu));
     }
 
     // Test-only equivalent of a player linking the assembler without a connected client.
@@ -326,6 +326,19 @@ public final class AssemblyGameTest {
         var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:completed_job"));
         test.assertTrue(dev.nstut.questweft.api.Processing.output(ResourceLocation.parse("questweft_ae2:completed_job")).jobs(),
                 "CPU order must select output only");
+        var manufacturing = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:requested_assembly"))
+                .createTask(53221, quest);
+        var sticks = order(test, quest, 53222, "delivered_item", "minecraft:stick");
+        var materials = CraftingInput.of(1, 2, List.of(new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS)));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, materials, level).orElseThrow();
+        var work = new CompoundTag();
+        work.putLong("count", 10);
+        work.putString("scope", "LINKED");
+        work.putString("recipe", recipe.id().toString());
+        work.putString("input", "minecraft:oak_planks");
+        work.putString("output", "minecraft:stick");
+        manufacturing.readData(work, level.registryAccess());
+        manufacturing.onCreated();
         var task = type.createTask(53204, quest);
         var intermediate = type.createTask(53205, quest);
         var tag = new CompoundTag();
@@ -366,18 +379,25 @@ public final class AssemblyGameTest {
             ICraftingLink link;
             long limit;
             int calls;
+            long sticksAccepted;
             public appeng.api.networking.IGridNode getActionableNode() { return cpu.getCluster().getGrid().getPivot(); }
             public ImmutableSet<ICraftingLink> getRequestedJobs() { return link == null ? ImmutableSet.of() : ImmutableSet.of(link); }
             public void jobStateChange(ICraftingLink changed) {}
             public long insertCraftedItems(ICraftingLink request, AEKey key, long amount, Actionable action) {
-                if (action == Actionable.MODULATE) calls++;
+                if (action == Actionable.MODULATE) {
+                    calls++;
+                    if (key.equals(AEItemKey.of(Items.STICK))) {
+                        test.assertTrue(request.getCraftingID().equals(link.getCraftingID()), "Wrong requesting link");
+                        sticksAccepted += Math.min(amount, limit);
+                    }
+                }
                 return Math.min(amount, limit);
             }
         }
         var requester = new Requester();
         test.onEachTick(new Runnable() {
             boolean submitted;
-            int stage = -1;
+            int stage = -2;
             int replaced;
             boolean pending;
             int age;
@@ -394,6 +414,11 @@ public final class AssemblyGameTest {
                             && team.getProgress(interrupted) == 0 && other.getProgress(interrupted) == 0,
                             "Orphan return counted");
                     System.out.println("AE2 assembler replaced during active order and CPU replaced awaiting external return");
+                    test.assertTrue(team.getProgress(manufacturing) == 2 && team.getProgress(sticks) == 8
+                            && other.getProgress(manufacturing) == 0 && other.getProgress(sticks) == 0,
+                            "Manual supply counted as manufacture, repeat delivery or wrong team");
+                    manufacturing.deleteSelf();
+                    sticks.deleteSelf();
                     for (var check : checks) check.deleteSelf();
                     chapter.deleteSelf();
                     task.deleteSelf();
@@ -503,6 +528,14 @@ public final class AssemblyGameTest {
                 if (!submitted) {
                     var plan = future.resultNow();
                     test.assertTrue(!plan.simulation() && plan.patternTimes().size() == 2, "Missing multistage plan");
+                    if (stage == -1) {
+                        requester.limit = 8;
+                        var request = service.submitJob(plan, requester, cluster, true, source);
+                        test.assertTrue(request.successful(), "Requester plan rejected");
+                        requester.link = request.link();
+                        submitted = true;
+                        return;
+                    }
                     var submission = service.submitJob(plan, null, cluster, true, source);
                     test.assertTrue(submission.successful(), "Submit failed " + submission.errorCode() + " " + submission.errorDetail() + " bytes=" + plan.bytes() + " capacity=" + cluster.getAvailableStorage());
                     cluster.cancelJob();
@@ -521,8 +554,35 @@ public final class AssemblyGameTest {
                 test.assertTrue(other.getProgress(task) == 0, "Other team credited");
                 if (stage < 0) {
                     if (cluster.isBusy()) return;
-                    test.assertTrue(team.getProgress(task) == 1, "Expected one root job");
-                    if (storage.extract(result, 8, Actionable.SIMULATE, source) != 8) return;
+                    if (stage == -2) {
+                        test.assertTrue(team.getProgress(task) == 1 && team.getProgress(sticks) == 0,
+                                "Standalone order became requester delivery");
+                        if (storage.extract(result, 8, Actionable.SIMULATE, source) != 8) return;
+                        test.assertTrue(storage.extract(result, 8, Actionable.MODULATE, source) == 8
+                                && storage.insert(AEItemKey.of(Items.OAK_LOG), 1, Actionable.MODULATE, source) == 1,
+                                "Could not isolate second request");
+                        try {
+                            var bindings = Class.forName("dev.nstut.questweft.Bindings");
+                            var of = bindings.getDeclaredMethod("of", MinecraftServer.class);
+                            var add = bindings.getDeclaredMethod("add", UUID.class, BlockEntity.class);
+                            of.setAccessible(true);
+                            add.setAccessible(true);
+                            var assembler = level.getBlockEntity(test.absolutePos(center.east(2)));
+                            test.assertTrue((boolean)add.invoke(of.invoke(null, level.getServer()), team.getTeamId(), assembler),
+                                    "Link replacement assembler");
+                        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                        stage = -1;
+                        submitted = false;
+                        future = service.beginCraftingCalculation(level, () -> new MachineSource(grid::getPivot),
+                                result, 8, CalculationStrategy.REPORT_MISSING_ITEMS);
+                        return;
+                    }
+                    test.assertTrue(team.getProgress(task) == 2 && team.getProgress(manufacturing) == 2
+                            && team.getProgress(sticks) == 8 && requester.sticksAccepted == 8
+                            && storage.extract(result, 8, Actionable.SIMULATE, source) == 0,
+                            "Wrong requester order, machine recipe or committed delivery");
+                    System.out.println("AE2 isolated order " + requester.link.getCraftingID()
+                            + " recipe=" + recipe.id() + " operations=2 accepted=8 grid=0");
                     stage = 0;
                     pending = true;
                 }
