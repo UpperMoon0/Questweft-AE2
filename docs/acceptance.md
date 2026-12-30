@@ -7,7 +7,11 @@ Use the [pinned versions and launch instructions](upstreams.md#physical-transfer
 | Forge 1.12.2 | rv6-stable-7 | [44a7ad4](evidence/1.12.2/traffic.md) | Chest transfers, detached host rejection and ME tunnel ownership |
 | Forge 1.16.5 | 8.4.7 | [723cbde](https://github.com/UpperMoon0/Questweft-AE2/commit/723cbde) | Passed both bus directions, blocked output and the nested CPU job |
 | Forge 1.20.1 | 15.4.12 | [1479932](evidence/1.20.1/README.md) | 1 of 1 passed, including partial delivery, shared targets and a split grid |
-| NeoForge 1.21.1 | 19.2.20 | [39803ef](../neoforge-1.21.1/NETWORK.md) | 3 of 3 passed, including two inserts in one tick, fluid buses and a powered tunnel |
+| NeoForge 1.21.1 | 19.2.20 | [ba4b25a](../neoforge-1.21.1/NETWORK.md) | 4 of 4 passed, including two inserts in one tick, fluid buses, a powered tunnel and grid changes |
+
+A separate clean Forge 1.20.1 consumer build passed with Core 0.0.1 from [036ede8](https://github.com/UpperMoon0/Questweft/commit/036ede8), which provides `Processing.registerFluidJobs`. The gameplay results apply to the binaries recorded in the trial.
+
+On NeoForge 1.21.1 two drives held 11 and 17 diamonds. Connecting the grids yielded 28, splitting restored the separate counts and reconnecting yielded 28 again. Replacing the second drive left 11. An order finished once across assembler replacement. When the fixture replaced a CPU awaiting an external return, the new CPU refused the orphaned output and neither team earned credit.
 
 For the server runs, look for `Questweft AE2 physical barrel full partial retry circulation removal passed`. The gross traffic window must read three items in each direction before bus removal and zero afterward. The CPU job requests eight sticks from one log. Cancellation, manually deposited sticks and the intermediate planks must yield zero completed jobs. Saving and reloading the running CPU through AE2 NBT must still yield exactly one root completion for the linked team. This tests in-session serialization.
 
@@ -24,5 +28,5 @@ On 1.20.1 and 1.21.1 the carrier grid reported one tunnel output and one channel
 - Verify a live wireless terminal session and a requester interrupted during delivery.
 
 - Repeat with packaged clients and restart the process while an order is active.
-- Replace an active CPU and an assembler, partition a grid, unload linked chunks during a job and verify fresh uptime after reconnection.
+- Unload linked chunks during a job and verify fresh uptime after reconnection. Repeat CPU and assembler replacement and grid partition tests on the Forge ports.
 - Expose one backing inventory through separate storage buses and through Refined Storage. Check attribution and stock totals against the actual inventory.
