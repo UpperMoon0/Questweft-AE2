@@ -159,7 +159,9 @@ public final class LegacyFactoryTest {
     static java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingJob> plan;
     static boolean sent, secondJob;
     static TileEntity isolated;
-    static Task complete, nested;
+    static Task complete, nested, external, externalAccepted, externalManufactured;
+    static appeng.tile.misc.InterfaceTileEntity provider;
+    static net.minecraft.inventory.IInventory receiver;
 
     static ItemStack encode(ServerWorld level, Item in, int count) {
         ItemStack encoded =
@@ -199,7 +201,7 @@ public final class LegacyFactoryTest {
                                         new ResourceLocation(
                                                 "appliedenergistics2:1k_storage_cell"))),
                         false);
-        appeng.tile.misc.InterfaceTileEntity provider =
+        provider =
                 (appeng.tile.misc.InterfaceTileEntity)
                         block(level, pos.east(), "appliedenergistics2:interface");
         block(level, pos.east(2), "appliedenergistics2:molecular_assembler");
@@ -227,6 +229,9 @@ public final class LegacyFactoryTest {
         accepted = task("questweft_ae2:accepted_output", "stick");
         complete = task("questweft_ae2:completed_job", "stick");
         nested = task("questweft_ae2:completed_job", "oak_planks");
+        external = task("questweft_ae2:completed_job", "glass");
+        externalAccepted = task("questweft_ae2:accepted_output", "glass");
+        externalManufactured = task("questweft_ae2:assembly", "glass");
     }
 
     static void process(ServerWorld level) throws Exception {
@@ -328,6 +333,61 @@ public final class LegacyFactoryTest {
         }
     }
 
+    // Give the interface a receiver only after both assembler jobs finish. A barrel
+    // cannot manufacture glass, so manual delivery must remain distinct from assembly.
+    static void processExternal(ServerWorld level) throws Exception {
+        if (tick < 425) return;
+        appeng.me.cluster.implementations.CraftingCPUCluster cluster = cpu.getCluster();
+        appeng.api.networking.security.IActionSource source = cluster.getActionSource();
+        appeng.api.networking.crafting.ICraftingGrid service = cpu.getProxy().getCrafting();
+        appeng.api.storage.channels.IItemStorageChannel channel = appeng.core.Api.instance().storage()
+                .getStorageChannel(appeng.api.storage.channels.IItemStorageChannel.class);
+        appeng.api.config.Actionable execute = appeng.api.config.Actionable.MODULATE;
+        if (tick == 425) {
+            receiver = (net.minecraft.inventory.IInventory) block(level, provider.getBlockPos().above(), "minecraft:barrel");
+            ItemStack pattern = new ItemStack(Registry.ITEM.get(new ResourceLocation("appliedenergistics2:encoded_pattern")));
+            ItemStack[] slots = new ItemStack[9];
+            Arrays.fill(slots, ItemStack.EMPTY);
+            slots[0] = new ItemStack(Items.SAND);
+            appeng.items.misc.EncodedPatternItem.encodeProcessingPattern(pattern, slots,
+                    new ItemStack[]{new ItemStack(Items.GLASS), ItemStack.EMPTY, ItemStack.EMPTY});
+            check(provider.getInventoryByName("patterns").insertItem(2, pattern, false).isEmpty(), "External pattern");
+            check(cpu.getProxy().getStorage().getInventory(channel).injectItems(
+                    channel.createStack(new ItemStack(Items.SAND, 2)), execute, source)==null, "Sand supply");
+            plan = null;
+        }
+        if (tick == 480 || tick == 560) {
+            check(!cluster.isBusy(), "CPU still busy");
+            plan = service.beginCraftingJob(level, cpu.getProxy().getGrid(), source,
+                    channel.createStack(new ItemStack(Items.GLASS)), null);
+        } else if (plan != null && plan.isDone()) {
+            check(!plan.get().isSimulation()
+                    && service.submitJob(plan.get(), new Requester(), cluster, true, source) != null, "External submit");
+            plan = null;
+        }
+        if (tick == 540 || tick == 620) {
+            ItemStack input = receiver.getItem(0);
+            check(cluster.isBusy() && input.getItem()==Items.SAND && input.getCount()==(tick==540 ? 1 : 2),
+                    "No dispatched sand " + input);
+            check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Premature glass");
+            if (tick == 540) {
+                cluster.cancel();
+                check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Cancellation credit");
+                System.out.println("AE_EXTERNAL dispatched=1 cancelled=true jobs=0 delivery=0");
+            } else {
+                cluster.injectItems(channel.createStack(new ItemStack(Items.GLASS)), appeng.api.config.Actionable.SIMULATE, source);
+                check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Simulated credit");
+                check(cluster.injectItems(channel.createStack(new ItemStack(Items.GLASS)), execute, source)==null,
+                        "Manual supply refused");
+                cluster.injectItems(channel.createStack(new ItemStack(Items.GLASS)), execute, source);
+                check(team.getProgress(external)==1 && team.getProgress(externalAccepted)==1
+                        && team.getProgress(externalManufactured)==0 && ae.getProgress(externalManufactured)==0
+                        && ae.getProgress(external)==0 && ae.getProgress(externalAccepted)==0, "Manual glass attribution");
+                System.out.println("AE_EXTERNAL dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0");
+            }
+        }
+    }
+
     public static void run(ServerWorld level) throws Exception {
         if (++tick == 1) {
             file = ServerQuestFile.INSTANCE;
@@ -381,7 +441,8 @@ public final class LegacyFactoryTest {
             check(!push(level), "retry accepted");
         }
         process(level);
-        if (tick == 420) {
+        processExternal(level);
+        if (tick == 640) {
             check(ae.getProgress(assembly) == 1 && ae.getProgress(pushed) == 1, "AE counts");
             check(
                     team.getProgress(assembly) == 0 && team.getProgress(pushed) == 0,
@@ -533,6 +594,7 @@ public final class LegacyFactoryTest {
         public appeng.api.storage.data.IAEItemStack injectCraftedItems(
                 appeng.api.networking.crafting.ICraftingLink link, appeng.api.storage.data.IAEItemStack items,
                 appeng.api.config.Actionable mode) {
+            if (items.getDefinition().getItem() == Items.GLASS) return null;
             // Accept the first unit and the last two so the prerequisite finishes on delivery.
             int total = offeredCount + (int)items.getStackSize();
             int count = Math.min(1, total) + Math.max(0, total - 6) - acceptedCount;

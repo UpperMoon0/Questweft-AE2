@@ -37,3 +37,7 @@ assert re.findall(r'AE_DEPENDENCY (.*)', events) == [
     'prerequisite=3 unlocked=true dependent=0 parallel=1',
     'secondJob=true dependent=1 parallel=2 accepted=6 other=0']
 print('PASS canonical tunnel outputs, frequency changes and two-job prerequisite')
+assert re.findall(r'AE_EXTERNAL (.*)', events) == [
+    'dispatched=1 cancelled=true jobs=0 delivery=0',
+    'dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0']
+print('PASS processing pattern cancellation, simulation, manual supply and replay')
