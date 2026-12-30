@@ -102,10 +102,8 @@ public final class LegacyMetrics {
             Metrics.register(event, ID + ":" + key, "minecraft:items/quartz", (tile, filter) -> {
                 IGrid grid = network(tile);
                 if (grid == null) return -1;
-                if (!filter.isEmpty() && (!StockFilter.item(filter)
-                        || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return -1;
+                if (!StockFilter.cell(filter, LegacyMetrics::registeredCell)) return -1;
                 Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
-                if (!filter.isEmpty() && item == null) return -1;
                 return SAMPLES.get(grid, tile.getWorld().getTotalWorldTime(), key + "/" + filter,
                         () -> cells(grid, key, item));
             }, LegacyMetrics::network);
@@ -120,6 +118,8 @@ public final class LegacyMetrics {
             if (key == null) return -1;
             return grid.<ICraftingGrid>getCache(ICraftingGrid.class).getCraftingFor(key, null, 0, tile.getWorld()).size();
         }, LegacyMetrics::network);
+        shared(event, "imported_fluid", g -> Traffic.read(g, PartFluidImportBus.class));
+        shared(event, "exported_fluid", g -> Traffic.read(g, PartFluidExportBus.class));
         shared(event, "imported_items", g -> Traffic.read(g, PartImportBus.class));
         shared(event, "exported_items", g -> Traffic.read(g, PartExportBus.class));
         shared(event, "online", g -> 1);
@@ -178,6 +178,13 @@ public final class LegacyMetrics {
         return total;
     }
 
+    private static boolean registeredCell(String filter) {
+        ResourceLocation id = new ResourceLocation(filter);
+        if (!ForgeRegistries.ITEMS.containsKey(id)) return false;
+        Item item = ForgeRegistries.ITEMS.getValue(id);
+        return item != null && appeng.api.AEApi.instance().registries().cell().isCellHandled(new ItemStack(item));
+    }
+
     private static long cells(IGrid grid, String metric, Item item) {
         CellTotals<Item> totals = new CellTotals<>(item);
         IStorageChannel<?>[] channels = {
@@ -228,7 +235,7 @@ public final class LegacyMetrics {
     private static final TickSamples<IGrid> SAMPLES = new TickSamples<>();
 
     private static void shared(RegistryEvent.Register<TaskType> event, String name, java.util.function.ToLongFunction<IGrid> probe) {
-        Objective.register(ID + ":" + name, Picker.NONE, name.equals("online") ? "online"
+        Objective.register(ID + ":" + name, Picker.NONE, name.endsWith("_fluid") ? "mB" : name.equals("online") ? "online"
                 : name.equals("peak_channel_use") ? "%" : name.equals("least_free_channels") ? "channels" : "",
                 LegacyMetrics::status);
         Metrics.register(event, ID + ":" + name, "minecraft:items/quartz", (tile, filter) -> {

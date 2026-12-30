@@ -28,3 +28,5 @@ ftbquests.task.questweft_ae2.requested_assembly=AE2 · Pushed molecular assemble
 ftbquests.task.questweft_ae2.completed_job=AE2 - Finished item CPU jobs
 ftbquests.task.questweft_ae2.peak_channel_use=AE2 · Peak cable utilization (%)
 ftbquests.task.questweft_ae2.least_free_channels=AE2 · Fewest free channels on a cable
+ftbquests.task.questweft_ae2.imported_fluid=AE2 · Fluid imported (mB, last 20 ticks)
+ftbquests.task.questweft_ae2.exported_fluid=AE2 · Fluid exported (mB, last 20 ticks)

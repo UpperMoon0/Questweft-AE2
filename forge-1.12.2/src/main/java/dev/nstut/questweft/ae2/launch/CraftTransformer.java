@@ -12,8 +12,10 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
 
     @Override public byte[] transform(String name, String mapped, byte[] original) {
         if (original != null && ("appeng.parts.automation.PartImportBus".equals(mapped)
+                || "appeng.fluids.parts.PartFluidImportBus".equals(mapped)
+                || "appeng.fluids.parts.PartFluidExportBus".equals(mapped)
                 || "appeng.parts.automation.PartExportBus".equals(mapped))) {
-            return traffic(original, mapped.endsWith("ImportBus"));
+            return traffic(original, mapped.endsWith("ImportBus"), mapped.startsWith("appeng.fluids."));
         }
         if (original != null && "appeng.me.cluster.implementations.CraftingCPUCluster".equals(mapped))
             return cpu(original);
@@ -84,21 +86,22 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
         return true;
     }
 
-    private static byte[] traffic(byte[] original, boolean inbound) {
+    private static byte[] traffic(byte[] original, boolean inbound, boolean fluid) {
         ClassNode owner = new ClassNode();
         new ClassReader(original).accept(owner, 0);
         String hook = "dev/nstut/questweft/ae2/Traffic";
         java.util.Set<String> installed = new java.util.HashSet<>();
         for (MethodNode method : owner.methods) {
-            if (!method.name.equals(inbound ? "importStuff" : "pushItemIntoTarget")) continue;
+            if (!method.name.equals(fluid ? "doBusWork" : inbound ? "importStuff" : "pushItemIntoTarget")) continue;
             for (AbstractInsnNode insn : method.instructions.toArray()) {
                 if (!(insn instanceof MethodInsnNode)) continue;
                 MethodInsnNode call = (MethodInsnNode)insn;
                 if (call.owner.equals(hook)) return original;
                 String target = "L" + call.owner + ";" + call.name + call.desc;
                 String name;
-                if (inbound && target.equals("Lappeng/util/Platform;poweredInsert(Lappeng/api/networking/energy/IEnergySource;Lappeng/api/storage/IMEInventory;Lappeng/api/storage/data/IAEStack;Lappeng/api/networking/security/IActionSource;)Lappeng/api/storage/data/IAEStack;")) name = "powered";
-                else if (inbound && target.equals("Lappeng/api/storage/IMEMonitor;injectItems(Lappeng/api/storage/data/IAEStack;Lappeng/api/config/Actionable;Lappeng/api/networking/security/IActionSource;)Lappeng/api/storage/data/IAEStack;")) name = "retry";
+                if (fluid && !inbound && target.equals("Lnet/minecraftforge/fluids/capability/IFluidHandler;fill(Lnet/minecraftforge/fluids/FluidStack;Z)I")) name = "deliverFluid";
+                else if (inbound && target.equals("Lappeng/util/Platform;poweredInsert(Lappeng/api/networking/energy/IEnergySource;Lappeng/api/storage/IMEInventory;Lappeng/api/storage/data/IAEStack;Lappeng/api/networking/security/IActionSource;)Lappeng/api/storage/data/IAEStack;")) name = "powered";
+                else if (inbound && target.equals("Lappeng/api/storage/IMEMonitor;injectItems(Lappeng/api/storage/data/IAEStack;Lappeng/api/config/Actionable;Lappeng/api/networking/security/IActionSource;)Lappeng/api/storage/data/IAEStack;")) name = fluid ? "acceptFluid" : "retry";
                 else if (!inbound && target.equals("Lappeng/util/InventoryAdaptor;addItems(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;")) name = "deliver";
                 else continue;
                 if (!installed.add(name)) return original;
@@ -108,7 +111,7 @@ public final class CraftTransformer implements IClassTransformer, Opcodes {
                 method.instructions.set(insn, new MethodInsnNode(INVOKESTATIC, hook, name, signature, false));
             }
         }
-        if (installed.size() != (inbound ? 2 : 1)) return original;
+        if (installed.size() != (inbound && !fluid ? 2 : 1)) return original;
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         owner.accept(writer);
         return writer.toByteArray();

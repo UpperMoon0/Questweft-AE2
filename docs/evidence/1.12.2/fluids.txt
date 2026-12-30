@@ -1,0 +1,22 @@
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+4e1ec81ee6307f11e32211e2a208229b5041ab6db4badc857c76ec91421953ce  mods/questweft-forge-1.12.2-0.0.1.jar
+83f4a6dccf2fc84b28520d941dbc17e62822f047da48d1bafde36bf1ffb3bb62  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+4df071a8b17414271f4ffbbef45518725bb6fbcfcb317cae35581ca75e25c015  mods/trial.jar
+[04:18:18] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:261]: TRIAL fluid tick=350 source=875 sink=4000 stored=625 importedMillibucketTicks=12500 exportedMillibucketTicks=0
+java.lang.AssertionError: fluid conservation
+java.lang.AssertionError: fluid conservation
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+4e1ec81ee6307f11e32211e2a208229b5041ab6db4badc857c76ec91421953ce  mods/questweft-forge-1.12.2-0.0.1.jar
+83f4a6dccf2fc84b28520d941dbc17e62822f047da48d1bafde36bf1ffb3bb62  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+0fbf8b3140c62da7b0f9fb7a45696cec014511663db458aa656a2acd7b974f81  mods/trial.jar
+[04:19:58] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:261]: TRIAL fluid tick=350 source=0 sink=4000 stored=250 importedMillibucketTicks=5000 exportedMillibucketTicks=0
+[04:20:08] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:261]: TRIAL fluid tick=550 source=0 sink=4000 stored=125 importedMillibucketTicks=5000 exportedMillibucketTicks=2500
+[04:20:18] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:261]: TRIAL fluid tick=750 source=0 sink=4000 stored=0 importedMillibucketTicks=5000 exportedMillibucketTicks=5000
+[04:20:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:auditFluids:261]: TRIAL fluid tick=950 source=0 sink=4000 stored=0 importedMillibucketTicks=7500 exportedMillibucketTicks=7500
+[04:20:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:fluidTrial:293]: TRIAL PASS

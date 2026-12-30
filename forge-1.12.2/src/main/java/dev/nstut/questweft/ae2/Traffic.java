@@ -9,6 +9,8 @@ import appeng.api.storage.data.IAEStack;
 import appeng.parts.AEBasePart;
 import appeng.util.InventoryAdaptor;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
 import appeng.api.storage.data.IAEItemStack;
@@ -35,6 +37,21 @@ public final class Traffic {
         IAEItemStack remainder = inventory.injectItems((IAEItemStack)input, mode, actor);
         if (mode == Actionable.MODULATE) record(bus, offered, remainder == null ? 0 : remainder.getStackSize());
         return remainder;
+    }
+
+    public static IAEStack<?> acceptFluid(IMEMonitor<appeng.api.storage.data.IAEFluidStack> inventory,
+                                           IAEStack<?> input, Actionable mode, IActionSource actor, AEBasePart bus) {
+        long offered = input.getStackSize();
+        IAEStack<?> remainder = inventory.injectItems((appeng.api.storage.data.IAEFluidStack)input, mode, actor);
+        if (mode == Actionable.MODULATE) record(bus, offered, remainder == null ? 0 : remainder.getStackSize());
+        return remainder;
+    }
+
+    public static int deliverFluid(IFluidHandler destination, FluidStack input, boolean commit, AEBasePart bus) {
+        int offered = input.amount;
+        int accepted = destination.fill(input, commit);
+        if (commit && accepted > 0 && accepted <= offered) record(bus, offered, offered - accepted);
+        return accepted;
     }
 
     public static ItemStack deliver(InventoryAdaptor destination, ItemStack input, AEBasePart bus) {
