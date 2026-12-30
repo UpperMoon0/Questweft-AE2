@@ -12,13 +12,17 @@ import net.minecraft.world.item.Items;
 
 /** 1.20.1 stores per-stack components in NBT. An optional compound matches a subset. */
 record MediumFilter(Item item, CompoundTag tag) {
+    static boolean isCell(Item item) {
+        return item != Items.AIR && appeng.api.storage.StorageCells.isCellHandled(new ItemStack(item));
+    }
+
     static MediumFilter parse(String text) {
         if (text.isEmpty() || text.length() > 512) return null;
         int start = text.indexOf('{');
         var id = ResourceLocation.tryParse(start < 0 ? text : text.substring(0, start));
         if (id == null) return null;
         var item = BuiltInRegistries.ITEM.get(id);
-        if (item == Items.AIR) return null;
+        if (!isCell(item)) return null;
         try {
             return new MediumFilter(item, start < 0 ? null : TagParser.parseTag(text.substring(start)));
         } catch (CommandSyntaxException invalid) {

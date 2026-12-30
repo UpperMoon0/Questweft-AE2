@@ -60,3 +60,9 @@ cp docs/evidence/1.20.1/examples/weft_sawmill.snbt "$chapters/"
 ```
 
 The imported chapter completed all three tasks. Separate teams owned the assembler and CPU in this fixture. The cell selector offered the installed 1k cell and excluded iron ingots. The utilization field rejected resource filters. The [captured results](acceptance.txt) include the regular build hash and the server log excerpts. The test uses the native FTB chapter loader and server-side team progress. It does not test the chapter layout on a graphical client.
+
+## Invalid storage filters and zero goals
+
+The selector and editor suggestions use AE2 15.4.12 `StorageCells.isCellHandled` on the item’s default stack. The drive uses the same API to recognize storage cells. The optional SNBT subset then narrows matches against installed stacks. Blank filters still aggregate all cells. A custom cell recognized only with special stack data may be unavailable by item ID.
+
+Reproduce with the same build and chapter import commands above. The [additional server run](filters.txt) reads each registered task probe twice in one tick for iron ingots with and without tags, air, an unknown ID, an invalid ID and malformed SNBT. Each returns unavailable with the FILTER diagnostic. In FTB Quests, an iron ingot filter earns no progress under either an exact-zero or a maximum-zero goal. A valid but absent 4k medium satisfies both goals for installed count, usage and capacity. An absent medium has no finite utilization percentage and satisfies neither percentage goal.

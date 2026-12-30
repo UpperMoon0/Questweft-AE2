@@ -19,6 +19,7 @@ import appeng.api.stacks.AEItemKey;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.task.TaskTypes;
 import dev.nstut.questweft.api.EditorRules;
+import dev.nstut.questweft.api.Metrics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -79,6 +80,60 @@ public final class AssemblyGameTest {
         test.assertTrue(host != null && host.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT),
                 null, null) != null, "Cable placement");
         return host;
+    }
+
+    private static void verifyCellFilters(GameTestHelper test, dev.ftb.mods.ftbquests.quest.Quest quest,
+            dev.ftb.mods.ftbquests.quest.TeamData team, net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.level.block.entity.BlockEntity target) {
+        long next = 53300;
+        var file = ServerQuestFile.INSTANCE;
+        for (var metric : List.of("cells", "cell_capacity", "cell_used", "cell_percent")) {
+            var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:" + metric));
+            for (String comparison : List.of("EXACT", "MAXIMUM")) {
+                var task = type.createTask(next++, quest);
+                var settings = new net.minecraft.nbt.CompoundTag();
+                settings.putLong("threshold", 0);
+                settings.putString("comparison", comparison);
+                settings.putString("filter", "minecraft:iron_ingot");
+                task.readData(settings);
+                task.onCreated();
+                file.refreshIDMap();
+                var probe = probe(task);
+                for (String bad : List.of("minecraft:iron_ingot", "minecraft:iron_ingot{Factory:1b}",
+                        "minecraft:air", "missing:unknown", "Bad ID", "ae2:item_storage_cell_1k{")) {
+                    // Repeat in the same tick to include the shared network cache.
+                    for (int i = 0; i < 2; i++) {
+                        var value = Metrics.inspect(() -> probe.read(target, bad));
+                        test.assertTrue(value.value() == -1 && value.reason() == Metrics.Failure.FILTER,
+                                metric + " accepted invalid filter " + bad + " " + value);
+                    }
+                }
+                task.submitTask(team, player, ItemStack.EMPTY);
+                test.assertTrue(!team.isCompleted(task), metric + " invalid " + comparison + " zero passed");
+                task.deleteSelf();
+                var valid = type.createTask(next++, quest);
+                settings.putString("filter", "ae2:item_storage_cell_4k");
+                valid.readData(settings);
+                valid.onCreated();
+                file.refreshIDMap();
+                valid.submitTask(team, player, ItemStack.EMPTY);
+                test.assertTrue(team.isCompleted(valid) == !metric.endsWith("percent"),
+                        metric + " valid absent medium " + comparison + " zero");
+                valid.deleteSelf();
+            }
+        }
+        file.refreshIDMap();
+        System.out.println("Questweft AE2 four cell metrics invalid FILTER twice, EXACT and MAXIMUM zero rejected, valid absent counts zero");
+    }
+
+    private static Metrics.Probe probe(dev.ftb.mods.ftbquests.quest.task.Task task) {
+        try {
+            var field = task.getClass().getDeclaredField("probe");
+            field.setAccessible(true);
+            return (Metrics.Probe)field.get(task);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
+        }
     }
 
     private static void cpu(GameTestHelper test) {
@@ -317,6 +372,7 @@ public final class AssemblyGameTest {
                 var service = grid.getCraftingService();
                 if (age == 100) {
                     var cellId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(installed.getItem()).toString();
+                    verifyCellFilters(test, quest, team, observer, drive);
                     var choices = EditorRules.choicesFor(ResourceLocation.parse("questweft_ae2:cells"));
                     test.assertTrue(choices.contains(cellId) && !choices.contains("minecraft:iron_ingot"), "Cell choices");
                     test.assertTrue(!EditorRules.forMetric(ResourceLocation.parse("questweft_ae2:peak_channel_percent"))

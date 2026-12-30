@@ -16,7 +16,7 @@ final class ProviderRules {
         for (var metric : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
             EditorRules.choices("questweft_ae2:" + metric, () -> {
                 var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
-                return items.stream().filter(appeng.api.storage.cells.IBasicCellItem.class::isInstance)
+                return items.stream().filter(MediumFilter::isCell)
                         .map(item -> items.getKey(item).toString()).toList();
             });
         for (var metric : new String[]{"item_stock", "patterns"})
