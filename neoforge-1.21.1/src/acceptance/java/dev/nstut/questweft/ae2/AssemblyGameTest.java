@@ -42,12 +42,27 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
+@net.neoforged.fml.common.EventBusSubscriber(modid = "questweft_ae2")
 @GameTestHolder("questweft_ae2")
 public final class AssemblyGameTest {
+    // Only registered by the acceptance source set. Use two distinct capability hosts.
+    private static final net.neoforged.neoforge.fluids.capability.templates.FluidTank supply =
+            new net.neoforged.neoforge.fluids.capability.templates.FluidTank(1000);
+    private static final net.neoforged.neoforge.fluids.capability.templates.FluidTank destination =
+            new net.neoforged.neoforge.fluids.capability.templates.FluidTank(1000);
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void tanks(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        var capability = net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK;
+        event.registerBlock(capability, (level, pos, state, block, side) -> supply, Blocks.BLUE_CONCRETE);
+        event.registerBlock(capability, (level, pos, state, block, side) -> destination, Blocks.RED_CONCRETE);
+    }
+
     @GameTestGenerator
     public static List<TestFunction> tests() {
         return List.of(new TestFunction("assembly", "pushed_pattern", "questweft_ae2:empty",
                 240, 0, true, AssemblyGameTest::verify),
+                new TestFunction("assembly", "tunnel", "questweft_ae2:empty", 240, 0, true, AssemblyGameTest::tunnel),
                 new TestFunction("assembly", "cpu_completion", "questweft_ae2:empty", 600, 0, true, AssemblyGameTest::cpu));
     }
 
@@ -129,13 +144,52 @@ public final class AssemblyGameTest {
     }
 
     private static dev.ftb.mods.ftbquests.quest.task.Task order(GameTestHelper test, Quest quest, long id, String name, String output) {
+        return order(test, quest, id, name, output, 2000);
+    }
+
+    private static dev.ftb.mods.ftbquests.quest.task.Task order(GameTestHelper test, Quest quest, long id, String name, String output, int count) {
         var task = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:" + name)).createTask(id, quest);
         var config = new CompoundTag();
-        config.putLong("count", 2000);
+        config.putLong("count", count);
         config.putString("output", output);
         task.readData(config, test.getLevel().registryAccess());
         task.onCreated();
         return task;
+    }
+
+    private static void tunnel(GameTestHelper test) {
+        var center = new BlockPos(1, 2, 1);
+        test.setBlock(center.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        test.setBlock(center.west(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+        test.setBlock(center.east(), AEBlocks.DRIVE.block());
+        var host = appeng.api.parts.PartHelper.getOrPlacePartHost(test.getLevel(), test.absolutePos(center), true, null);
+        var cable = host.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT), null, null);
+        var input = host.addPart(AEParts.ME_P2P_TUNNEL.asItem(), Direction.WEST, null);
+        var output = host.addPart(AEParts.ME_P2P_TUNNEL.asItem(), Direction.EAST, null);
+        test.assertTrue(cable != null && input != null && output != null, "Tunnel placement");
+        test.runAfterDelay(40, () -> {
+            try {
+                var mode = appeng.parts.p2p.P2PTunnelPart.class.getDeclaredMethod("setOutput", boolean.class);
+                mode.setAccessible(true);
+                mode.invoke(output, true);
+            } catch (ReflectiveOperationException ex) {
+                throw new AssertionError(ex);
+            }
+            var service = appeng.me.service.P2PService.get(input.getGridNode().getGrid());
+            short frequency = service.newFrequency();
+            service.updateFreq(input, frequency);
+            service.updateFreq(output, frequency);
+        });
+        test.runAfterDelay(160, () -> {
+            var transport = output.getGridNode().getGrid();
+            var outer = output.getExternalFacingNode();
+            var carried = outer.getGrid();
+            test.assertTrue(outer.isActive() && carried != transport && output.getInput() == input, "Missing carried grid");
+            test.assertTrue(Channels.linked(transport) == 1 && Channels.linked(carried) == 0, "Tunnel counted on both grids");
+            test.assertTrue(Channels.tunnels(transport) > 0 && Channels.tunnels(carried) == 0, "Missing carried channels");
+            System.out.println("AE2 P2P transport=1 carried=0 channels=" + Channels.tunnels(transport));
+            test.succeed();
+        });
     }
 
     private static void cpu(GameTestHelper test) {
@@ -164,6 +218,7 @@ public final class AssemblyGameTest {
         var drive = (DriveBlockEntity)level.getBlockEntity(test.absolutePos(center.west()));
         var provider = (PatternProviderBlockEntity)level.getBlockEntity(test.absolutePos(center.east()));
         drive.getInternalInventory().addItems(AEItems.ITEM_CELL_1K.stack());
+        drive.getInternalInventory().addItems(AEItems.FLUID_CELL_1K.stack());
         provider.getLogic().getPatternInv().addItems(pattern(test, 1, Items.OAK_LOG));
         provider.getLogic().getPatternInv().addItems(pattern(test, 2, Items.OAK_PLANKS));
         var externalPos = center.east().above();
@@ -201,6 +256,24 @@ public final class AssemblyGameTest {
         var refused = order(test, quest, 53210, "delivered_item", "minecraft:emerald");
         var fluid = order(test, quest, 53211, "delivered_fluid", "minecraft:water");
         var checks = List.of(rejected, partial, water, accepted, refused, fluid);
+        var chapter = new Chapter(53212, file, file.getDefaultChapterGroup());
+        chapter.onCreated();
+        var gate = new Quest(53213, chapter);
+        gate.onCreated();
+        var dependent = new Quest(53214, chapter);
+        dependent.onCreated();
+        dependent.addDependency(gate);
+        var trigger = order(test, gate, 53215, "delivered_fluid", "minecraft:water", 1000);
+        var blocked = order(test, dependent, 53216, "completed_fluid_job", "minecraft:water");
+        test.assertTrue(!team.canStartTasks(dependent), "Expected locked dependent");
+        var sequential = new Quest(53217, chapter);
+        var settings = new CompoundTag();
+        settings.putBoolean("require_sequential_tasks", true);
+        sequential.readData(settings, level.registryAccess());
+        sequential.onCreated();
+        var first = order(test, sequential, 53218, "delivered_fluid", "minecraft:water", 1000);
+        var second = order(test, sequential, 53219, "completed_fluid_job", "minecraft:water");
+        test.assertTrue(sequential.getRequireSequentialTasks() && team.getProgress(first) == 0, "Expected locked second task");
         class Requester implements ICraftingRequester {
             ICraftingLink link;
             long limit;
@@ -259,9 +332,35 @@ public final class AssemblyGameTest {
                     long exports = BusTraffic.read(grid, appeng.parts.automation.ExportBusPart.class);
                     test.assertTrue(imports == 3 && exports == 3, "Bus counts " + imports + " / " + exports);
                     test.assertTrue(team.getProgress(task) == 0, "Gross traffic triggered job");
+                    sink.clearContent();
+                    supply.setFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000));
+                    destination.setFluid(supply.getFluid().copy());
+                    test.setBlock(junction.west(), Blocks.BLUE_CONCRETE);
+                    test.setBlock(junction.east(), Blocks.RED_CONCRETE);
+                    output.getConfig().setStack(0, new appeng.api.stacks.GenericStack(products[2], 1));
+                    return;
+                }
+                if (age == 102) {
+                    var key = products[2];
+                    for (int i = 0; i < 16; i++) input.tickingRequest(input.getGridNode(), 10);
+                    output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(supply.isEmpty() && storage.extract(key, 1000, Actionable.SIMULATE, source) == 1000,
+                            "Fluid import or full destination");
+                    destination.drain(250, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    for (int i = 0; i < 8; i++) output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(destination.getFluidAmount() == 1000
+                            && storage.extract(key, 1000, Actionable.MODULATE, source) == 750, "Fluid partial export");
+                    return;
+                }
+                if (age == 103) {
+                    long incoming = BusTraffic.fluid(grid, appeng.parts.automation.ImportBusPart.class);
+                    long outgoing = BusTraffic.fluid(grid, appeng.parts.automation.ExportBusPart.class);
+                    test.assertTrue(incoming == 1000 && outgoing == 250, "Fluid " + incoming + "/" + outgoing);
+                    test.assertTrue(BusTraffic.read(grid, appeng.parts.automation.ImportBusPart.class) == 3
+                            && BusTraffic.read(grid, appeng.parts.automation.ExportBusPart.class) == 3, "Mixed item counters");
+                    System.out.println("AE2 powered fluid buses 1000 in, 250 out, 750 retained, item counters isolated");
                     host.removePart(input);
                     host.removePart(output);
-                    sink.clearContent();
                     test.setBlock(junction.west(), Blocks.AIR);
                     test.setBlock(junction.east(), Blocks.AIR);
                     return;
@@ -333,8 +432,20 @@ public final class AssemblyGameTest {
                 long offered = stage == 0 ? 0 : stage == 1 ? 1 : 1000;
                 test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.SIMULATE) == offered
                         && requester.calls == 0 && team.getProgress(checks.get(stage)) == 0, "Simulation mutated order");
-                test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.MODULATE) == offered
-                        && requester.calls == 1 && !cluster.isBusy(), "Requester acceptance");
+                if (stage == 2) {
+                    test.assertTrue(cluster.craftingLogic.insert(key, 400, Actionable.MODULATE) == 400
+                            && team.getProgress(trigger) == 400 && cluster.isBusy(), "Partial delivery");
+                    test.assertTrue(cluster.craftingLogic.insert(key, 600, Actionable.MODULATE) == 600
+                            && requester.calls == 2 && !cluster.isBusy(), "Terminal delivery");
+                    test.assertTrue(team.getProgress(trigger) == 1000 && team.canStartTasks(dependent)
+                            && team.getProgress(blocked) == 0, "Terminal insert crossed dependency");
+                    test.assertTrue(team.getProgress(first) == 1000 && team.isCompleted(first)
+                            && team.getProgress(second) == 0, "Terminal insert crossed sequential tasks");
+                    System.out.println("AE2 same-tick 400+600 mB accepted, terminal dependency held");
+                } else {
+                    test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.MODULATE) == offered
+                            && requester.calls == 1 && !cluster.isBusy(), "Requester acceptance");
+                }
                 test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.MODULATE) == 0
                         && team.getProgress(checks.get(stage)) == 1, "Duplicate or missed completion");
                 test.assertTrue(team.getProgress(refused) == 0 && team.getProgress(accepted) == (stage > 0 ? 1 : 0)
@@ -346,6 +457,7 @@ public final class AssemblyGameTest {
                 }
                 System.out.println("AE2 external manual returns 3 jobs; requester accepted 0/1, 1/2, 1000/1000 mB");
                 for (var check : checks) check.deleteSelf();
+                chapter.deleteSelf();
                 task.deleteSelf();
                 intermediate.deleteSelf();
                 bind(level.getServer(), team.getTeamId(), null);

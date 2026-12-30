@@ -12,7 +12,6 @@ import appeng.blockentity.storage.DriveBlockEntity;
 import appeng.me.cells.BasicCellInventory;
 import appeng.parts.automation.ExportBusPart;
 import appeng.parts.automation.ImportBusPart;
-import appeng.parts.p2p.P2PTunnelPart;
 import dev.nstut.questweft.api.Metrics;
 import dev.nstut.questweft.api.Metrics.Failure;
 import dev.nstut.questweft.api.Processing;
@@ -80,16 +79,7 @@ public final class QuestweftAE2 {
             grid("peak_channel_percent", "string", g -> Channels.peak(g));
             grid("p2p_channels", "ender_eye", g -> Channels.tunnels(g));
             grid("wireless_users", "ender_pearl", QuestweftAE2::wirelessUsers);
-            grid("p2p", "ender_eye", g -> {
-                long linked = 0;
-                for (var n : g.getNodes()) {
-                    if (n.isActive() && n.getOwner() instanceof P2PTunnelPart<?> part && part.isOutput()) {
-                        var input = part.getInput();
-                        if (input != null && input.isActive()) linked++;
-                    }
-                }
-                return linked;
-            });
+            grid("p2p", "ender_eye", Channels::linked);
             for (var key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
                 Metrics.register("questweft_ae2:" + key, "minecraft:item/amethyst_shard", (target, filter) -> {
                     var node = resolve(target);

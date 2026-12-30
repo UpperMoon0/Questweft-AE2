@@ -22,6 +22,19 @@ final class Channels {
         return peak;
     }
 
+    // ME outputs also own an outer node on the carried grid. Only the actual tunnel
+    // node belongs to the transport grid and represents a linked output.
+    static long linked(IGrid grid) {
+        long linked = 0;
+        for (var node : grid.getNodes()) {
+            if (!node.isActive() || !(node.getOwner() instanceof appeng.parts.p2p.P2PTunnelPart<?> part)
+                    || node != part.getGridNode() || !part.isOutput()) continue;
+            var input = part.getInput();
+            if (input != null && input.isActive()) linked++;
+        }
+        return linked;
+    }
+
     static long tunnels(IGrid grid) {
         long carried = 0;
         for (var node : grid.getNodes()) {

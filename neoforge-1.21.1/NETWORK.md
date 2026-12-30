@@ -19,12 +19,20 @@ Use an active grid endpoint for these unfiltered readings.
 JDK 21, NeoForge 21.1.240, AE2 19.2.20, GuideME 21.1.1. From the repository root, set
 `-PquestweftMaven` to a local repository containing the matching core and run
 `bash gradlew --offline --max-workers=1 -Pacceptance :neoforge-1.21.1:runGameTestServer`.
-Both required tests passed on a disposable server. The powered CPU dispatched iron
+All three required tests passed on a disposable server. The powered CPU dispatched iron
 to a barrel for three encoded processing patterns. The fixture manually returned
 products to the CPU with a controlled ICraftingRequester. It observed three
 completions and 0/1 emerald, 1/2 gold ingots and 1000/1000 mB water delivered.
 Simulation, repeated final returns and the second team gave no extra credit.
 Barrel retry, partial transfer, circulation, removal, multistage assembly and
-cancellation passed in the same run. Cable utilization was readable and no tunnels
-were detected on the plain grid. This run did not exercise loaded P2P routes,
-wireless clients, fluid bus tanks or a crash midway through a requester callback.
+cancellation passed in the same run. Two accepted water inserts of 400 and 600 mB in one tick advanced both open
+delivery and job tasks. The terminal insert unlocked a dependent quest and the
+next task of an ordered quest. Both newly available tasks stayed at zero.
+
+The fluid bus check used a real fluid cell, powered ME import/export buses and
+test-only NeoForge FluidTank capabilities on adjacent blocks. It imported 1000 mB,
+rejected a full destination, exported 250 mB and retained 750 mB with unchanged
+item counters. A separate powered pair of ME P2P tunnels carried one channel to
+a drive. The transport grid counted one linked output and one channel, while
+the carried grid counted neither. This run did not exercise connected wireless
+clients or a crash midway through a requester callback.
