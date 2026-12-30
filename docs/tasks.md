@@ -16,14 +16,15 @@ Each column represents one loader build. See [dependency pins and testing status
 | `delivered_fluid` | No | No | Yes | Yes |
 | `imported_fluid`, `exported_fluid` | Yes | No | Yes | Yes |
 | `fluid_jobs`, `completed_fluid`, `assembled_items`, `delivered_items` | No | No | Yes | No |
-| `adhoc_free`, `wireless_clients` | No | No | Yes | No |
-| `external_targets` | No | Yes | Yes | No |
+| `adhoc_free` | No | No | Yes | No |
+| `wireless_clients` | Yes | No | Yes | No |
+| `external_targets` | Yes | Yes | Yes | No |
 | `peak_channel_percent` | No | No | Yes | Yes |
 | `p2p_channels` | No | Yes | Yes | Yes |
 | `wireless_users` | No | Yes | No | Yes |
 | `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
 | `peak_channel_use`, `least_free_channels` | Yes | No | No | No |
-| Total | 32 | 35 | 40 | 36 |
+| Total | 34 | 35 | 40 | 36 |
 
 On [Forge 1.20.1](evidence/1.20.1/README.md), link the CPU for orders and receipts. In the server trial one completed bucket of water scored one `fluid_jobs`, 1,000 mB of `completed_fluid` and only 250 mB of `delivered_fluid`. For an unambiguous external root, the processing filter can use `questweft_ae2:pattern/<uuid>`, derived from the encoded pattern tag. A manually supplied result can qualify. To require manufactured units, link the molecular assembler and use `assembled_items` instead.
 
