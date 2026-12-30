@@ -11,7 +11,7 @@ public final class CpuCredit {
     private CpuCredit() {}
 
     public static IAEItemStack accept(CraftingLink link, CraftingCPUCluster cluster, IAEItemStack offered,
-                                      appeng.api.config.Actionable mode) {
+                                      appeng.api.config.Actionable mode, Object operation) {
         if (mode != appeng.api.config.Actionable.MODULATE || link.isCanceled() || link.isDone())
             return link.injectItems(offered, mode);
         long count = offered.getStackSize();
@@ -23,7 +23,7 @@ public final class CpuCredit {
             if (source instanceof TileEntity)
                 dev.nstut.questweft.ProcessingTask.quantity((TileEntity) source,
                         new net.minecraft.util.ResourceLocation("questweft_ae2:accepted_output"),
-                        new Object(), null, ItemStack.EMPTY, output, null, count - refused);
+                        operation, null, ItemStack.EMPTY, output, null, count - refused);
         }
         return returned;
     }

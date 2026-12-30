@@ -102,7 +102,7 @@ public final class LegacyMetrics {
         shared("wireless", g -> count(g, m -> m instanceof IWirelessAccessPoint));
         shared("importers", g -> count(g, m -> m instanceof ImportBusPart || m instanceof FluidImportBusPart));
         shared("exporters", g -> count(g, m -> m instanceof ExportBusPart || m instanceof FluidExportBusPart));
-        shared("p2p", g -> count(g, LegacyMetrics::linkedOutput));
+        shared("p2p", LegacyMetrics::linkedOutputs);
         for (String key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"}) {
             Metrics.register(ID + ":" + key, "minecraft:item/quartz", (tile, filter) -> {
                 IGrid grid = network(tile);
@@ -162,9 +162,8 @@ public final class LegacyMetrics {
         if (!AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)) return -1;
         long total = 0;
         for (IGridNode node : grid.getNodes()) {
-            if (!node.isActive() || !(node.getMachine() instanceof appeng.parts.p2p.MEP2PTunnelPart)) continue;
+            if (!(node.getMachine() instanceof appeng.parts.p2p.MEP2PTunnelPart) || !linkedOutput(grid, node)) continue;
             appeng.parts.p2p.MEP2PTunnelPart tunnel = (appeng.parts.p2p.MEP2PTunnelPart) node.getMachine();
-            if (node != tunnel.getGridNode() || !linkedOutput(tunnel)) continue;
             IGridNode outside = tunnel.getExternalFacingNode();
             if (outside instanceof GridNode && outside.isActive())
                 total += ((GridNode) outside).usedChannels();
@@ -190,12 +189,22 @@ public final class LegacyMetrics {
         return ((PathGridCache)path).getChannelsInUse();
     }
 
-    private static boolean linkedOutput(IGridHost machine) {
-        if (!(machine instanceof P2PTunnelPart)) return false;
-        P2PTunnelPart<?> tunnel = (P2PTunnelPart<?>)machine;
-        if (!tunnel.isOutput()) return false;
+    private static long linkedOutputs(IGrid grid) {
+        long total = 0;
+        for (IGridNode node : grid.getNodes()) {
+            if (linkedOutput(grid, node)) total++;
+        }
+        return total;
+    }
+
+    private static boolean linkedOutput(IGrid grid, IGridNode node) {
+        if (!node.isActive() || !(node.getMachine() instanceof P2PTunnelPart)) return false;
+        P2PTunnelPart<?> tunnel = (P2PTunnelPart<?>)node.getMachine();
+        // An ME tunnel exposes the same part through its carrier and external proxies.
+        if (node != tunnel.getGridNode() || node.getGrid() != grid || !tunnel.isOutput()) return false;
         P2PTunnelPart<?> input = tunnel.getInput();
-        return input != null && input.getGridNode() != null && input.getGridNode().isActive();
+        IGridNode source = input == null ? null : input.getGridNode();
+        return source != null && source.isActive() && source.getGrid() == grid;
     }
 
     private static long count(IGrid grid, java.util.function.Predicate<IGridHost> matches) {

@@ -109,10 +109,14 @@ public final class LegacyFactoryTest {
     }
 
     static Task task(String id, String output) {
-        Task task = TaskType.createTask(quest, id);
+        return task(quest, id, output, 128);
+    }
+
+    static Task task(Quest parent, String id, String output, long count) {
+        Task task = TaskType.createTask(parent, id);
         task.id = file.newID();
         CompoundNBT config = new CompoundNBT();
-        config.putLong("count", 128);
+        config.putLong("count", count);
         config.putString("output", "minecraft:" + output);
         task.readData(config);
         task.onCreated();
@@ -153,7 +157,7 @@ public final class LegacyFactoryTest {
     static TeamData team;
     static appeng.tile.crafting.CraftingTileEntity cpu;
     static java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingJob> plan;
-    static boolean sent;
+    static boolean sent, secondJob;
     static TileEntity isolated;
     static Task complete, nested;
 
@@ -211,6 +215,15 @@ public final class LegacyFactoryTest {
                 "Pattern planks missing");
         check(drive.getInternalInventory().insertItem(1, new ItemStack(Registry.ITEM.get(
                 new ResourceLocation("appliedenergistics2:1k_fluid_storage_cell"))), false).isEmpty(), "Fluid cell");
+        Quest first = new Quest(chapter);
+        first.id = file.newID();
+        first.onCreated();
+        prerequisite = task(first, "questweft_ae2:accepted_output", "stick", 3);
+        Quest second = new Quest(chapter);
+        second.id = file.newID();
+        second.dependencies.add(first);
+        second.onCreated();
+        dependent = task(second, "questweft_ae2:completed_job", "stick", 1);
         accepted = task("questweft_ae2:accepted_output", "stick");
         complete = task("questweft_ae2:completed_job", "stick");
         nested = task("questweft_ae2:completed_job", "oak_planks");
@@ -229,6 +242,8 @@ public final class LegacyFactoryTest {
         appeng.api.storage.IMEMonitor<appeng.api.storage.data.IAEItemStack> store =
                 cpu.getProxy().getStorage().getInventory(channel);
         if (plan == null) {
+            check(team.canStartTasks(prerequisite.quest) && team.canStartTasks(dependent.quest) == secondJob
+                    && team.canStartTasks(complete.quest), "Incorrect dependency setup");
             ResourceLocation online = new ResourceLocation(LegacyMetrics.ID, "online");
             check(EditorRules.isFlag(new ResourceLocation("questweft_ae2:online"))
                     && !EditorRules.isFlag(new ResourceLocation("questweft_ae2:channels")), "Boolean target constraints");
@@ -260,7 +275,7 @@ public final class LegacyFactoryTest {
             CompoundNBT snapshot = new CompoundNBT();
             cluster.writeToNBT(snapshot);
             check(snapshot.contains("finalOutput") && !snapshot.getList("tasks", 10).isEmpty()
-                    && team.getProgress(complete) == 0, "Missing pending CPU work or premature credit");
+                    && team.getProgress(complete) == (secondJob ? 1 : 0), "Missing pending CPU work or premature credit");
             sent = true;
         }
         if (tick % 20 == 0)
@@ -273,7 +288,7 @@ public final class LegacyFactoryTest {
                             + cluster.isBusy()
                             + " job="
                             + team.getProgress(complete));
-        if (tick == 420) {
+        if (tick == 240) {
             check(
                     team.getProgress(complete) == 1
                             && team.getProgress(nested) == 0
@@ -281,6 +296,10 @@ public final class LegacyFactoryTest {
                     "CPU attribution");
             check(acceptedCount == 3 && team.getProgress(accepted) == 3 && ae.getProgress(accepted) == 0,
                     "Requester credit " + acceptedCount + " " + team.getProgress(accepted));
+            check(offeredCount == 8 && team.isCompleted(prerequisite)
+                    && team.canStartTasks(dependent.quest) && team.getProgress(dependent) == 0,
+                    "Terminal delivery credited a newly unlocked job");
+            System.out.println("AE_DEPENDENCY prerequisite=3 unlocked=true dependent=0 parallel=1");
             System.out.println("AE_REQUEST accepted=3 refused=5 jobs=1 other=0");
             check(
                     store.extractItems(
@@ -290,6 +309,21 @@ public final class LegacyFactoryTest {
                                     .getStackSize()
                             == 5,
                     "Missing output");
+            // Remove the first surplus before planning another job for the same item.
+            check(store.extractItems(channel.createStack(new ItemStack(Items.STICK, 5)),
+                    appeng.api.config.Actionable.MODULATE, source).getStackSize() == 5, "Remove surplus");
+            secondJob = true;
+            sent = false;
+            offeredCount = acceptedCount = 0;
+            plan = null;
+        }
+        if (tick == 420) {
+            check(sent && offeredCount == 8 && acceptedCount == 3 && team.getProgress(accepted) == 6,
+                    "Second delivery");
+            check(team.isCompleted(dependent) && team.getProgress(complete) == 2
+                    && team.getProgress(nested) == 0 && ae.getProgress(complete) == 0
+                    && ae.getProgress(dependent) == 0 && ae.getProgress(accepted) == 0, "Second job attribution");
+            System.out.println("AE_DEPENDENCY secondJob=true dependent=1 parallel=2 accepted=6 other=0");
             System.out.println("QUESTWEFT_CPU_16_OK");
         }
     }
@@ -484,8 +518,8 @@ public final class LegacyFactoryTest {
 
     static appeng.fluids.parts.FluidImportBusPart inFluid;
     static appeng.fluids.parts.FluidExportBusPart outFluid;
-    static Task accepted;
-    static int acceptedCount;
+    static Task accepted, prerequisite, dependent;
+    static int acceptedCount, offeredCount;
 
     static final class Requester implements appeng.api.networking.crafting.ICraftingRequester {
         public appeng.api.networking.IGridNode getActionableNode() {
@@ -499,8 +533,14 @@ public final class LegacyFactoryTest {
         public appeng.api.storage.data.IAEItemStack injectCraftedItems(
                 appeng.api.networking.crafting.ICraftingLink link, appeng.api.storage.data.IAEItemStack items,
                 appeng.api.config.Actionable mode) {
-            int count = Math.min(3 - acceptedCount, (int) items.getStackSize());
-            if (mode == appeng.api.config.Actionable.MODULATE) acceptedCount += count;
+            // Accept the first unit and the last two so the prerequisite finishes on delivery.
+            int total = offeredCount + (int)items.getStackSize();
+            int count = Math.min(1, total) + Math.max(0, total - 6) - acceptedCount;
+            if (mode == appeng.api.config.Actionable.MODULATE) {
+                offeredCount = total;
+                acceptedCount += count;
+                System.out.println("AE_DELIVERY offeredTotal=" + total + " accepted=" + count);
+            }
             if (items.getStackSize() == count) return null;
             appeng.api.storage.data.IAEItemStack remainder = items.copy();
             remainder.decStackSize(count);

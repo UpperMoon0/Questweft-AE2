@@ -9,12 +9,37 @@ import static org.junit.jupiter.api.Assertions.*;
 public class CpuContractTest {
     private static final String OWNER = "appeng/me/cluster/implementations/CraftingCPUCluster";
 
-    @Test public void onlyTerminalMethodMarksTheLinkDone() throws Exception {
+    private ClassNode cluster() throws Exception {
         ClassNode owner = new ClassNode();
         try (InputStream stream = getClass().getResourceAsStream("/" + OWNER + ".class")) {
             assertNotNull(stream);
             new ClassReader(stream).accept(owner, ClassReader.SKIP_FRAMES);
         }
+        return owner;
+    }
+
+    @Test public void terminalDeliveriesFollowFinalOutputDecrement() throws Exception {
+        // Verify both branches that can synchronously complete a request in AE2 8.4.7.
+        StringBuilder events = new StringBuilder();
+        for (MethodNode method : cluster().methods) {
+            if (!method.name.equals("injectItems")) continue;
+            boolean remaining = false;
+            for (AbstractInsnNode insn : method.instructions.toArray()) {
+                if (insn instanceof FieldInsnNode)
+                    remaining = ((FieldInsnNode)insn).name.equals("finalOutput");
+                if (!(insn instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode)insn;
+                if (remaining && call.name.equals("decStackSize")) events.append("decrement ");
+                if (call.owner.equals("appeng/crafting/CraftingLink") && call.name.equals("injectItems"))
+                    events.append("offer ");
+                if (call.owner.equals(OWNER) && call.name.equals("completeJob")) events.append("complete ");
+            }
+        }
+        assertEquals("offer offer decrement offer complete decrement offer complete ", events.toString());
+    }
+
+    @Test public void onlyTerminalMethodMarksTheLinkDone() throws Exception {
+        ClassNode owner = cluster();
         int terminal = 0;
         int cancellation = 0;
         for (MethodNode method : owner.methods) {

@@ -27,3 +27,13 @@ for section in tasks:
     for field in ('type', 'output', 'scope', 'count'):
         assert re.search(rf'{field}: (.*)', task)[0] in stored
     print('PASS', code, metric, amount)
+assert re.findall(r'P2P_CHECK tick=(\d+ prior=\d/\d outputs=\d/\d channels=\d/\d)', events) == [
+    '200 prior=1/1 outputs=1/0 channels=1/0',
+    '300 prior=0/0 outputs=0/0 channels=0/0',
+    '400 prior=1/1 outputs=1/0 channels=1/0']
+assert 'P2P_CHECK PASS' in events
+assert re.findall(r'AE_DELIVERY offeredTotal=(\d+) accepted=(\d+)', events) == [('4','1'),('8','2')]*2
+assert re.findall(r'AE_DEPENDENCY (.*)', events) == [
+    'prerequisite=3 unlocked=true dependent=0 parallel=1',
+    'secondJob=true dependent=1 parallel=2 accepted=6 other=0']
+print('PASS canonical tunnel outputs, frequency changes and two-job prerequisite')
