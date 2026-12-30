@@ -81,3 +81,28 @@ editor rule rejected an unknown component and trailing text.
 On the empty drive of the carried grid, a valid 1k item cell filter read zero
 and stone read unavailable. The populated grid also returned a filter error
 for stone.
+
+## Physical storage through ME storage buses
+
+Use the current Questweft 0.0.1 with ExternalStock and Metrics.externalTargets.
+Link a powered grid endpoint and explicitly authorize the underlying storage for
+the same team. AE2 exposes a configured inventory via
+`StorageBusPart.mountInventories`. The adapter reads this view and the grid's
+current inventory. For a positive reading on a grid with active storage buses,
+the storage must also support a simulation of extracting that quantity.
+A stale or non-extractable reading is unavailable. No transfer is executed.
+
+A linked sum subtracts repeated views of a backing, including views through
+different grids. `questweft:external_targets` counts physical storage entities
+across participating integrations. The scan rejects conflicting quantities,
+paired chests, unresolved network chains, unloaded or foreign storage and cycles.
+A registered proxy must resolve to a single authorized, non-proxy block entity.
+Third-party wrappers that conceal their backing need a StockIdentity resolver.
+
+The [dedicated server trial](tools/shared-backing/README.md) attached three
+independent ME grids and three RS networks to the same barrel. Each saw 17
+diamonds. The owner saw 17 per adapter and one backing. The rival saw zero.
+A withdrawal to five never credited more than five and probes left the stack
+unchanged. Destruction and a real chunk unload broke uptime. Sampling for 40
+ticks did not force the chunk to reload. Reconnection recovered the original
+counts. See the [recorded checks](tools/shared-backing/results.txt).

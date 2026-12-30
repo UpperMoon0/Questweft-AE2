@@ -61,10 +61,12 @@ public final class QuestweftAE2 {
             grid("coprocessors", "quartz", g -> g.getCraftingService().getCpus().stream()
                     .mapToLong(ICraftingCPU::getCoProcessors).sum());
             grid("jobs", "clock_00", g -> g.getCraftingService().getCpus().stream().filter(ICraftingCPU::isBusy).count());
-            filtered("item_stock", "iron_ingot", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != net.minecraft.world.item.Items.AIR).map(AEItemKey::of)
-                    .map(i -> g.getStorageService().getCachedInventory().get(i)).orElse(-1L));
-            filtered("fluid_stock", "water_bucket", (g, id) -> BuiltInRegistries.FLUID.getOptional(id).filter(f -> f != net.minecraft.world.level.material.Fluids.EMPTY).map(AEFluidKey::of)
-                    .map(f -> g.getStorageService().getCachedInventory().get(f)).orElse(-1L));
+            Metrics.externalTargets((target, filter, seen) -> stock(target, null, false, seen));
+            for (boolean fluid : new boolean[]{false, true}) {
+                String name = fluid ? "fluid_stock" : "item_stock";
+                Metrics.register("questweft_ae2:" + name, fluid ? "minecraft:item/water_bucket" : "minecraft:item/iron_ingot",
+                        (Metrics.MultiProbe)(target, filter, seen) -> stock(target, filter, fluid, seen), QuestweftAE2::networkIdentity);
+            }
             filtered("patterns", "paper", (g, id) -> BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != net.minecraft.world.item.Items.AIR).map(AEItemKey::of)
                     .map(i -> (long) g.getCraftingService().getCraftingFor(i).size()).orElse(-1L));
             grid("power", "redstone", g -> (long) g.getEnergyService().getStoredPower());
@@ -155,6 +157,38 @@ public final class QuestweftAE2 {
     private static IGrid networkIdentity(BlockEntity target) {
         var node = resolve(target);
         return node == null ? null : node.getGrid();
+    }
+
+    private static long stock(BlockEntity target, String filter, boolean fluid, java.util.Set<Object> seen) {
+        var node = resolve(target);
+        if (node == null) return -1;
+        var grid = node.getGrid();
+        var id = filter == null ? null : ResourceLocation.tryParse(filter);
+        appeng.api.stacks.AEKey key = id == null ? null : fluid
+                ? BuiltInRegistries.FLUID.getOptional(id).filter(f -> f != net.minecraft.world.level.material.Fluids.EMPTY)
+                        .map(AEFluidKey::of).orElse(null)
+                : BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != net.minecraft.world.item.Items.AIR)
+                        .map(AEItemKey::of).orElse(null);
+        if (filter != null && key == null) return Metrics.unavailable(Failure.FILTER);
+        var scan = new dev.nstut.questweft.api.ExternalStock(target, seen);
+        var buses = grid.getActiveMachines(appeng.parts.storagebus.StorageBusPart.class);
+        for (var bus : buses) {
+            var face = bus.getSide();
+            var pos = bus.getBlockEntity().getBlockPos().relative(face);
+            // AE2 exposes the configured, filtered inventory only when actually mounted.
+            bus.mountInventories((view, priority) -> scan.mount(bus.getGridNode().getLevel(), pos, face.getOpposite(),
+                    fluid, key == null ? null : () -> view.getAvailableStacks().get(key)));
+        }
+        if (key == null) return scan.targets();
+        return scan.stock(() -> {
+            var storage = grid.getStorageService();
+            // No cached aggregate from a bus which was detached earlier in this tick.
+            long amount = storage.getInventory().getAvailableStacks().get(key);
+            if (amount <= 0 || buses.isEmpty()) return amount;
+            long available = storage.getInventory().extract(key, amount, appeng.api.config.Actionable.SIMULATE,
+                    new appeng.me.helpers.BaseActionSource());
+            return available == amount ? amount : -1;
+        });
     }
 
     private void grid(String name, String icon, ToLongFunction<IGrid> read) {
