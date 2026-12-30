@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+[[mods]]
+logoFile="questweft_ae2.png"
+modId="questweft_ae2"
+version="${file.jarVersion}"
+displayName="Questweft AE2"
+description="Connect FTB Quests to live measurements from your world."
+[[dependencies.questweft_ae2]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+[[dependencies.questweft_ae2]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.42,)"
+[[dependencies.questweft_ae2]]
+modId="ftbquests"
+mandatory=true
+versionRange="[1605.3.7-build.199,)"
+ordering="AFTER"
+[[dependencies.questweft_ae2]]
+modId="questweft"
+mandatory=true
+versionRange="[0.0.1,)"
+ordering="AFTER"
+[[dependencies.questweft_ae2]]
+modId="appliedenergistics2"
+mandatory=true
+versionRange="[8.4.7,)"
+ordering="AFTER"

@@ -1,0 +1,32 @@
+Regular build
+BUILD SUCCESSFUL in 40s
+ce8a7d199411380afa0dd391227ba4f184d53e8bd7eb6e9c84a750a0fe471b20  forge-1.20.1/build/libs/questweft-ae2-forge-1.20.1-0.0.1.jar
+
+GameTest server
+Questweft AE2 order selector normalization and bounded SNBT editor checks passed
+Questweft AE2 four cell metrics invalid FILTER twice, EXACT and MAXIMUM zero rejected, valid absent counts zero
+Questweft AE2 wireless native menu 0/1/0 on powered access point
+Questweft AE2 fluid barrel full partial retry 1000 mB each direction and 3 items each
+Questweft AE2 physical barrel full partial retry circulation removal passed
+Questweft AE2 replaced busy assembler and CPU before first result, no inherited job
+Questweft AE2 processing key questweft_ae2:pattern/b896a511-ec50-3383-86c3-6e53516eb1cb
+Questweft AE2 external pattern manual fulfillment rejecting requester passed
+Questweft AE2 processing key questweft_ae2:pattern/b896a511-ec50-3383-86c3-6e53516eb1cb
+Questweft AE2 processing key questweft_ae2:pattern/b896a511-ec50-3383-86c3-6e53516eb1cb
+Questweft AE2 accepted delivery gate, dependent CPU progress 0 then 1, open CPU progress 2 then 3
+Questweft AE2 processing key questweft_ae2:pattern/8b23ad55-340c-3cc4-8987-a856a521f1c0
+Questweft AE2 three item orders two accepted items and 1000 mB CPU order 250 mB requester acceptance across two same-tick offers
+Questweft AE2 CPU and assembler distinct teams 8 sticks manufactured
+Questweft AE2 CPU dispatched 2 stick crafts, other teams 0
+Questweft AE2 CPU all crafts 3 before and after manual external item and fluid delivery
+Questweft weft_sawmill imported and completed three tasks on live hardware
+Questweft AE2 one completed fluid job on the CPU team only
+Questweft AE2 same owner two stick crafts, dependent CPU task gained one
+Questweft AE2 three mounts on two distinct proxies sharing one physical inventory
+Questweft AE2 linked uptime reset on split and removal and restarted after reconnect
+Questweft AE2 split merge removal 3/2/3/2 cells, two storage buses one barrel then zero
+Questweft AE2 peak cable utilization 25%
+Questweft AE2 P2P outputs 1/0 channels 1/0
+[05:05:41] [Server thread/INFO] [de.ns.qu.ae.AssemblyGameTest$1/]: Questweft AE2 multistage CPU completion passed
+[05:05:41] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+BUILD SUCCESSFUL in 3m 24s

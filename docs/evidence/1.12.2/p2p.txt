@@ -1,0 +1,22 @@
+Before carrier-node check
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+cc2c5110665780ccaf0b8acef4a1c1cc6d7ce27eedcc5a3f8b8b0d1686c98cf3  mods/questweft-forge-1.12.2-0.0.1.jar
+ab318e2783a5dd01b7cb001b258300cf206d5d4b5115267e31f632e5e98af3c9  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+d7ccad86a974eaf2084b05c7957ad90eb087a342af67e8a5297f8319e255de2b  mods/trial.jar
+[19:36:14] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.P2PTrial:tick:83]: TRIAL P2P linked=true distinct=true internal=true external=true carrier=1 payload=1
+java.lang.AssertionError: duplicate P2P
+
+With carrier-node check
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+cc2c5110665780ccaf0b8acef4a1c1cc6d7ce27eedcc5a3f8b8b0d1686c98cf3  mods/questweft-forge-1.12.2-0.0.1.jar
+cbf50f4edb7bf7283e5e2ba940bb0bb3a996453131ebbcfb4105aae9b44fb3bd  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+d7ccad86a974eaf2084b05c7957ad90eb087a342af67e8a5297f8319e255de2b  mods/trial.jar
+[19:35:28] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.P2PTrial:tick:83]: TRIAL P2P linked=true distinct=true internal=true external=true carrier=1 payload=0
+[19:35:34] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.P2PTrial:tick:93]: TRIAL P2P disconnected=0
+[19:35:34] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.P2PTrial:tick:95]: TRIAL PASS

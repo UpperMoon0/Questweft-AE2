@@ -1,0 +1,25 @@
+{
+  tasks: [
+    {
+      id: "6D1B88B100000013"
+      type: "questweft_ae2:completed_fluid_job"
+      output: "minecraft:water"
+      count: 1L
+      scope: "LINKED"
+    },
+    {
+      id: "6D1B88B100000014"
+      type: "questweft_ae2:delivered_fluid"
+      output: "minecraft:water"
+      count: 1000L
+      scope: "LINKED"
+    },
+    {
+      id: "6D1B88B100000015"
+      type: "questweft_ae2:delivered_item"
+      output: "minecraft:gold_ingot"
+      count: 1L
+      scope: "LINKED"
+    }
+  ]
+}

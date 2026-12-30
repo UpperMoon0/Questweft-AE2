@@ -1,0 +1,52 @@
+NeoForge 21.1.240, AE2 19.2.20, Refined Storage 2.0.13, server-only trial
+Release SHA-256
+279135c20798bee4ba9688c2765bca897198562a051f56daa4b40deb4a113a06  questweft-neoforge-1.21.1-0.0.1.jar
+080423ce30fa254b6f4dd74f94f9f98edc50d6edff299b16818a64dbf1cc3aaf  questweft_ae2-neoforge-1.21.1-0.0.1.jar
+ec7dcaede586f07488a42d151a441840e76de61b816bd74fa89bbd8bb83cce42  questweft_refined_storage-neoforge-1.21.1-0.0.1.jar
+Shared tick=40 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=60 ae=0 rs=0 targets=1 uptime=1 rival=0
+Shared tick=80 ae=17 rs=17 targets=1 uptime=1 rival=0
+Shared tick=100 ae=17 rs=17 targets=1 uptime=20 rival=0
+Shared tick=120 ae=17 rs=17 targets=1 uptime=40 rival=0
+Shared tick=140 ae=17 rs=17 targets=1 uptime=60 rival=0
+Shared tick=160 ae=17 rs=17 targets=1 uptime=80 rival=0
+Upstream down diamonds=17
+Upstream up diamonds=17
+Upstream north diamonds=17
+Upstream south diamonds=17
+Upstream west diamonds=17
+Upstream east diamonds=17
+Shared guards passed for proxy, cycle, reentry, paired chest, network endpoints and disagreement
+Shared tick=180 ae=5 rs=5 targets=1 uptime=100 rival=0
+Shared tick=200 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=220 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=240 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=260 ae=17 rs=0 targets=1 uptime=1 rival=0
+Shared tick=280 ae=17 rs=17 targets=1 uptime=20 rival=0
+Shared tick=300 ae=17 rs=17 targets=1 uptime=40 rival=0
+Shared tick=320 ae=17 rs=17 targets=1 uptime=60 rival=0
+Upstream down diamonds=17
+Upstream up diamonds=17
+Upstream north diamonds=17
+Upstream south diamonds=17
+Upstream west diamonds=17
+Upstream east diamonds=17
+Shared chunk unloaded tick=322
+Shared tick=340 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=360 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=380 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=400 ae=0 rs=0 targets=0 uptime=0 rival=0
+Shared tick=420 ae=17 rs=0 targets=1 uptime=1 rival=0
+Shared tick=440 ae=17 rs=17 targets=1 uptime=20 rival=0
+Shared tick=460 ae=17 rs=17 targets=1 uptime=40 rival=0
+Shared tick=480 ae=17 rs=17 targets=1 uptime=60 rival=0
+Shared tick=500 ae=17 rs=17 targets=1 uptime=80 rival=0
+Shared tick=520 ae=17 rs=17 targets=1 uptime=100 rival=0
+Shared tick=540 ae=17 rs=17 targets=1 uptime=120 rival=0
+Upstream down diamonds=17
+Upstream up diamonds=17
+Upstream north diamonds=17
+Upstream south diamonds=17
+Upstream west diamonds=17
+Upstream east diamonds=17
+SHARED_PASS

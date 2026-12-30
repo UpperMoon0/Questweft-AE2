@@ -1,0 +1,33 @@
+{
+  filename: "weft_sawmill"
+  id: "5A20020000000000"
+  title: "The automated sawmill"
+  group: ""
+  order_index: 8
+  quests: [
+    {
+      id: "5A20020000000011"
+      title: "Make the parts"
+      description: ["Connect a pattern provider and a molecular assembler. Encode oak log to planks, then planks to sticks. Supply one oak log and request eight sticks. Only finished crafting outputs count."]
+      tasks: [{id: "5A20020000000021", type: "questweft_ae2:assembled_items", scope: "LINKED", output: "minecraft:stick", count: 8L}]
+      x: -1.5d
+      y: 0.0d
+    }
+    {
+      id: "5A20020000000012"
+      title: "Finish the request"
+      description: ["Link the crafting CPU before submitting the request. One successful final order counts once, regardless of its size."]
+      tasks: [{id: "5A20020000000022", type: "questweft_ae2:completed_job", scope: "LINKED", output: "minecraft:stick", count: 1L}]
+      x: 0.0d
+      y: 0.0d
+    }
+    {
+      id: "5A20020000000013"
+      title: "Order water"
+      description: ["Encode an external processing pattern for 1,000 mB of water. Complete one fluid request through the linked crafting CPU. Manually supplied results can fulfill this order."]
+      tasks: [{id: "5A20020000000023", type: "questweft_ae2:fluid_jobs", scope: "LINKED", output: "minecraft:water", count: 1L}]
+      x: 1.5d
+      y: 0.0d
+    }
+  ]
+}

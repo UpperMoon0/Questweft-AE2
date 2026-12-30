@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.nstut.questweft.ae2.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AssemblerCompletion",
+    "BusImport",
+    "BusExport",
+    "CpuJobCompletion"
+  ]
+}

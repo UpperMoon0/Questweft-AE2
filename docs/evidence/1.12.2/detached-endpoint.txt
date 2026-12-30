@@ -1,0 +1,29 @@
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  item-filters-309674.jar
+c0240c569cb1e4609cbb686408da5e4c77e3bcee513ce85a59492eee4087573f  questweft-forge-1.12.2-0.0.1.jar
+f2814ef51c6fc222915c124e2b5a659d703d1541f37e0712a519415febea3e0a  questweft_ae2-forge-1.12.2-0.0.1.jar
+077235e254c369b408eaf1977eec64b3870c6a3836eb13362fb88cdc155b353d  trial.jar
+[19:29:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL host tick=1051 tile=null exporters=-1 devices=-1 flow=-1
+[19:29:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=false invalid=false current=false
+[19:29:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=false invalid=false current=false
+[19:29:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartImportBus active=false invalid=false current=false
+[19:29:30] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartExportBus active=false invalid=false current=false
+[19:29:31] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL host tick=1080 tile=null exporters=-1 devices=-1 flow=-1
+[19:29:31] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=false invalid=false current=false
+[19:29:31] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=false invalid=false current=false
+[19:29:31] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartImportBus active=false invalid=false current=false
+[19:29:31] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartExportBus active=false invalid=false current=false
+[19:29:33] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL host tick=1120 tile=null exporters=1 devices=6 flow=0
+[19:29:33] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=true invalid=false current=false
+[19:29:33] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=true invalid=false current=false
+[19:29:33] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartImportBus active=true invalid=false current=false
+[19:29:33] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartExportBus active=true invalid=false current=false
+[19:29:37] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:135]: TRIAL host tick=1190 tile=null exporters=1 devices=6 flow=0
+[19:29:37] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=true invalid=false current=false
+[19:29:37] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartCableGlass active=true invalid=false current=false
+[19:29:37] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartImportBus active=true invalid=false current=false
+[19:29:37] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:tick:142]: TRIAL node=PartExportBus active=true invalid=false current=false
+java.lang.AssertionError: host removal
+java.lang.AssertionError: host removal

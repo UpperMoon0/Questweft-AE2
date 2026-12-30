@@ -1,0 +1,11 @@
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    testImplementation 'org.ow2.asm:asm-tree:9.8'
+    implementation 'maven.modrinth:ae2:7Ac6mXbf'
+    runtimeOnly 'maven.modrinth:guideme:21.1.1'
+}
