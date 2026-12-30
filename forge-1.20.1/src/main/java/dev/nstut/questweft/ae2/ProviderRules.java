@@ -11,8 +11,14 @@ final class ProviderRules {
         for (var metric : new String[]{"online", "controller", "channels", "local_channels", "devices",
                 "cpu_count", "cpu_bytes", "coprocessors", "jobs", "power", "power_capacity", "consumption",
                 "imported_fluid", "exported_fluid", "wireless_clients", "external_targets", "p2p_channels",
-                "adhoc_free", "wireless", "importers", "exporters", "imported_items", "exported_items", "p2p"})
+                "adhoc_free", "peak_channel_percent", "wireless", "importers", "exporters", "imported_items", "exported_items", "p2p"})
             EditorRules.noFilter("questweft_ae2:" + metric);
+        for (var metric : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
+            EditorRules.choices("questweft_ae2:" + metric, () -> {
+                var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+                return items.stream().filter(appeng.api.storage.cells.IBasicCellItem.class::isInstance)
+                        .map(item -> items.getKey(item).toString()).toList();
+            });
         for (var metric : new String[]{"item_stock", "patterns"})
             EditorRules.register("questweft_ae2:" + metric, EditorRules.Kind.ITEM, false, false,
                     "questweft.editor.item", id -> true);

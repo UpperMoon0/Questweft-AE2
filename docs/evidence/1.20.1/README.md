@@ -37,4 +37,26 @@ The regular build passed 16 tests and the release jar contained no acceptance cl
 
 The P2P host grid measured one output and one carried channel. The carried grid measured zero for both. Splitting, reconnecting and removing a drive produced cell counts 3, 2, 3, 2 with interrupted linked uptime. Two buses shared one external barrel and counted zero targets on removal.
 
-This run did not exercise a live wireless client, simultaneous proxies across different mods, chunk unload, a process restart during a job or replacement of a busy CPU or assembler.
+An additional run replaced the CPU and assembler during a nested job while the CPU was waiting for planks. Neither replacement inherited the job. Both were rebound, the next job was cancelled, and a retry earned exactly one order after reloading the active CPU through NBT. The transport grid measured 25% peak cable utilization. The carried network with no cable reported unavailable. This is the highest ratio of channels used to capacity on any active cable, rounded down to a whole percent. Infinite channels also report unavailable.
+
+The CPU reload took place inside the server process. The test did not exercise a live wireless client, simultaneous proxies across different mods, chunk unload or a process restart during a job.
+
+[Earlier packaged restart evidence](https://github.com/UpperMoon0/Questweft/blob/53f3507cb18e7311e237add3accf038b7bd98a22/docs/evidence/1.20.1/factory/README.md) uses adapter revision `7935932`. The independent and shared-barrel runs resumed a busy order after both a clean stop and a forced exit following an explicit save. They finished with 64 sticks, one order credit and zero rival credit. Those binaries predate the changes here.
+
+## Play the chapter
+
+Use the matching client and server dependencies above. Back up the pack, stop the server and copy [weft_sawmill.snbt](examples/weft_sawmill.snbt) to `config/ftbquests/quests/chapters/` on the server. Keep the filename and check for ID collisions beginning with `5A200200000000`. Start the server and open FTB Quests. The three goals are independent team milestones and grant no rewards. Use a Questweft linker on each required block and verify the list with `/questweft links`. Keep linked blocks loaded.
+
+Use a powered ME network with a crafting CPU, pattern provider, molecular assembler, item and fluid storage and enough free channels. Link the assembler for production and the crafting core for orders. Link both before requesting anything. Use a crafting pattern to turn an oak log into planks, then a second one to turn two planks into four sticks. Empty the network of sticks and planks, supply one log and request eight sticks. The assembler produces eight items while the CPU completes one root order.
+
+For the water goal, encode an external pattern converting one gold ingot to 1,000 mB of water. Face the provider toward an empty inventory to receive the ingot. Supply the ingot, remove any stored water and request 1,000 mB. After dispatch, import water through a fluid import bus from a tank. A CPU completion can satisfy the goal even if a requester rejects delivery. The result does not certify a machine recipe.
+
+For the import test, insert these commands before the GameTest invocation above in a new game directory.
+
+```bash
+chapters=forge-1.20.1/build/run-gameTestServer/config/ftbquests/quests/chapters
+mkdir -p "$chapters"
+cp docs/evidence/1.20.1/examples/weft_sawmill.snbt "$chapters/"
+```
+
+The imported chapter completed all three tasks. Separate teams owned the assembler and CPU in this fixture. The cell selector offered the installed 1k cell and excluded iron ingots. The utilization field rejected resource filters. The [captured results](acceptance.txt) include the regular build hash and the server log excerpts. The test uses the native FTB chapter loader and server-side team progress. It does not test the chapter layout on a graphical client.

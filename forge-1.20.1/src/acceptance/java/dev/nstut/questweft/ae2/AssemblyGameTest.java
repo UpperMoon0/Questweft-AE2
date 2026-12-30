@@ -43,7 +43,7 @@ import java.util.UUID;
 public final class AssemblyGameTest {
     @GameTestGenerator
     public static List<TestFunction> tests() {
-        return List.of(new TestFunction("assembly", "cpu_completion", "questweft_ae2:empty", 600, 0, true, AssemblyGameTest::cpu));
+        return List.of(new TestFunction("assembly", "cpu_completion", "questweft_ae2:empty", 800, 0, true, AssemblyGameTest::cpu));
     }
 
     // Test-only equivalent of a player linking the CPU without a connected client.
@@ -188,7 +188,7 @@ public final class AssemblyGameTest {
             ICraftingLink link;
             long refused;
             long limit;
-            public appeng.api.networking.IGridNode getActionableNode() { return cpu.getCluster().getGrid().getPivot(); }
+            public appeng.api.networking.IGridNode getActionableNode() { return drive.getMainNode().getGrid().getPivot(); }
             public ImmutableSet<ICraftingLink> getRequestedJobs() { return link == null ? ImmutableSet.of() : ImmutableSet.of(link); }
             public void jobStateChange(ICraftingLink changed) {}
             public long insertCraftedItems(ICraftingLink request, appeng.api.stacks.AEKey key, long amount, Actionable action) {
@@ -199,6 +199,9 @@ public final class AssemblyGameTest {
         }
         var reject = new RejectingRequester();
         test.onEachTick(new Runnable() {
+            CraftingBlockEntity activeCpu = cpu;
+            boolean replaced;
+            boolean interrupting;
             boolean submitted;
             boolean processing;
             boolean acceptedExternal;
@@ -230,6 +233,10 @@ public final class AssemblyGameTest {
                         var carried = outbound.getExternalFacingNode().getGrid();
                         test.assertTrue(main != carried && outbound.getExternalFacingNode().isActive()
                                 && outbound.getExternalFacingNode().getOwner() == outbound, "Expected a second active tunnel node");
+                        long utilization = Channels.peak(main);
+                        test.assertTrue(utilization > 0 && utilization <= 100 && Channels.peak(carried) == -1,
+                                "Expected finite utilization on the cable grid only");
+                        System.out.println("Questweft AE2 peak cable utilization " + utilization + "%");
                         long channels = QuestweftAE2.tunnels(main, true);
                         System.out.println("Questweft AE2 P2P outputs " + QuestweftAE2.tunnels(main, false) + "/"
                                 + QuestweftAE2.tunnels(carried, false) + " channels " + channels + "/" + QuestweftAE2.tunnels(carried, true));
@@ -244,7 +251,7 @@ public final class AssemblyGameTest {
                     uptime.submitTask(team, observer, ItemStack.EMPTY);
                     if (++age == 50) {
                         test.assertTrue(team.getProgress(uptime) > 0, "Branch uptime never started");
-                        var grid = cpu.getCluster().getGrid();
+                        var grid = activeCpu.getCluster().getGrid();
                         test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 3, "Missing branch cell");
                         test.assertTrue(QuestweftAE2.externalTargets(grid) == 1
                                 && grid.getActiveMachines(appeng.parts.storagebus.StorageBusPart.class).size() == 2,
@@ -252,13 +259,13 @@ public final class AssemblyGameTest {
                         test.setBlock(center.above(), Blocks.AIR);
                     } else if (age == 100) {
                         test.assertTrue(team.getProgress(uptime) == 0, "Island kept uptime");
-                        var grid = cpu.getCluster().getGrid();
+                        var grid = activeCpu.getCluster().getGrid();
                         test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 2, "Split retained branch");
                         test.setBlock(junction.south(), Blocks.AIR);
                         cable(test, center.above());
                     } else if (age == 150) {
                         test.assertTrue(team.getProgress(uptime) > 0 && team.getProgress(uptime) <= 50, "Reconnected uptime");
-                        var grid = cpu.getCluster().getGrid();
+                        var grid = activeCpu.getCluster().getGrid();
                         test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 3 && QuestweftAE2.externalTargets(grid) == 0,
                                 "Rejoined drive or removed external target");
                         test.setBlock(center.above(2), Blocks.AIR);
@@ -269,7 +276,7 @@ public final class AssemblyGameTest {
                         chapter.deleteSelf();
                         bind(level.getServer(), team.getTeamId(), null);
                         System.out.println("Questweft AE2 linked uptime reset on split and removal and restarted after reconnect");
-                        var grid = cpu.getCluster().getGrid();
+                        var grid = activeCpu.getCluster().getGrid();
                         test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 2, "Removed drive retained");
                         System.out.println("Questweft AE2 split merge removal 3/2/3/2 cells, two storage buses one barrel then zero");
                         var p = center.south(6);
@@ -284,8 +291,24 @@ public final class AssemblyGameTest {
                     }
                     return;
                 }
+                if (phase == 5) {
+                    if (++age < 60) return;
+                    var fresh = activeCpu.getCluster();
+                    test.assertTrue(activeCpu != cpu && fresh != null && fresh.isActive() && !fresh.isBusy(),
+                            "Replacement CPU inherited an active request");
+                    var replacement = level.getBlockEntity(test.absolutePos(center.east(2)));
+                    test.assertTrue(replacement != null && replacement != assembler && team.getProgress(task) == 0
+                            && factory.getProgress(manufactured) == 0, "Interrupted job credited");
+                    test.assertTrue(bind(level.getServer(), factory.getTeamId(), replacement)
+                            && bind(level.getServer(), team.getTeamId(), activeCpu), "Replacement bindings");
+                    System.out.println("Questweft AE2 replaced busy assembler and CPU before first result, no inherited job");
+                    phase = 0;
+                    age = 126;
+                    future = null;
+                    replaced = true;
+                }
                 if (++age < 100) return;
-                var cluster = cpu.getCluster();
+                var cluster = activeCpu.getCluster();
                 test.assertTrue(cluster != null && cluster.isActive(), "CPU offline");
                 var grid = cluster.getGrid();
                 var source = new BaseActionSource();
@@ -294,6 +317,10 @@ public final class AssemblyGameTest {
                 var service = grid.getCraftingService();
                 if (age == 100) {
                     var cellId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(installed.getItem()).toString();
+                    var choices = EditorRules.choicesFor(ResourceLocation.parse("questweft_ae2:cells"));
+                    test.assertTrue(choices.contains(cellId) && !choices.contains("minecraft:iron_ingot"), "Cell choices");
+                    test.assertTrue(!EditorRules.forMetric(ResourceLocation.parse("questweft_ae2:peak_channel_percent"))
+                            .problem(cellId).isEmpty(), "Peak accepts filter");
                     test.assertTrue(QuestweftAE2.cells(grid, "cells", MediumFilter.parse(cellId + "{Factory:1b}")) == 1
                             && QuestweftAE2.cells(grid, "cells", MediumFilter.parse(cellId + "{Factory:0b}")) == 0
                             && MediumFilter.parse(cellId + "{") == null, "Tagged cell filter");
@@ -366,6 +393,18 @@ public final class AssemblyGameTest {
                             CalculationStrategy.REPORT_MISSING_ITEMS);
                 }
                 if (!future.isDone()) return;
+                if (!replaced && interrupting) {
+                    if (cluster.craftingLogic.getWaitingFor(AEItemKey.of(Items.OAK_PLANKS)) == 0) return;
+                    test.assertTrue(cluster.isBusy(), "CPU no longer running");
+                    test.setBlock(center.east(2), Blocks.AIR);
+                    test.setBlock(center.north(), Blocks.AIR);
+                    test.setBlock(center.east(2), AEBlocks.MOLECULAR_ASSEMBLER.block());
+                    test.setBlock(center.north(), AEBlocks.CRAFTING_STORAGE_1K.block());
+                    activeCpu = (CraftingBlockEntity)level.getBlockEntity(test.absolutePos(center.north()));
+                    phase = 5;
+                    age = 0;
+                    return;
+                }
                 if (!submitted) {
                     appeng.api.networking.crafting.ICraftingPlan plan;
                     try {
@@ -376,6 +415,10 @@ public final class AssemblyGameTest {
                     test.assertTrue(!plan.simulation() && plan.patternTimes().size() == 2, "Missing multistage plan");
                     var submission = service.submitJob(plan, null, cluster, true, source);
                     test.assertTrue(submission.successful(), "Submit failed " + submission.errorCode() + " " + submission.errorDetail() + " bytes=" + plan.bytes() + " capacity=" + cluster.getAvailableStorage());
+                    if (!replaced) {
+                        interrupting = true;
+                        return;
+                    }
                     cluster.cancelJob();
                     test.assertTrue(team.getProgress(task) == 0, "Cancelled job counted");
                     test.assertTrue(service.submitJob(plan, null, cluster, true, source).successful(), "Retry failed");
@@ -441,6 +484,16 @@ public final class AssemblyGameTest {
                     manufactured.deleteSelf();
                     delivered.deleteSelf();
                     test.assertTrue(team.getProgress(fluidJobs) == 1 && other.getProgress(fluidJobs) == 0, "Fluid job count");
+                    if (java.nio.file.Files.exists(java.nio.file.Path.of("config/ftbquests/quests/chapters/weft_sawmill.snbt"))) {
+                        long base = 0x5A20020000000000L;
+                        test.assertTrue(file.getChapter(base) != null && file.getChapter(base).getQuests().size() == 3,
+                                "Failed chapter import");
+                        test.assertTrue(factory.isCompleted(file.getTask(base + 0x21))
+                                && team.isCompleted(file.getTask(base + 0x22))
+                                && team.isCompleted(file.getTask(base + 0x23))
+                                && !other.isCompleted(file.getTask(base + 0x23)), "Example stages or team isolation");
+                        System.out.println("Questweft weft_sawmill imported and completed three tasks on live hardware");
+                    }
                     System.out.println("Questweft AE2 one completed fluid job on the CPU team only");
                     fluidJobs.deleteSelf();
                     fluidOrder.deleteSelf();

@@ -51,6 +51,7 @@ public final class QuestweftAE2 {
             grid("wireless_clients", "ender_pearl", QuestweftAE2::wireless);
             grid("external_targets", "chest", QuestweftAE2::externalTargets);
             grid("p2p_channels", "ender_eye", g -> tunnels(g, true));
+            grid("peak_channel_percent", "string", Channels::peak);
             grid("adhoc_free", "string", g -> {
                 var path = g.getPathingService();
                 if (path.getControllerState() != ControllerState.NO_CONTROLLER) return -1;
