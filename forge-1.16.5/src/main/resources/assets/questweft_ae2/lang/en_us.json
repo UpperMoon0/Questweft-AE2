@@ -1,4 +1,5 @@
 {
+  "questweft_ae2.hold_pattern": "Hold an encoded AE2 processing pattern in your main hand.",
   "questweft.editor.cell": "Choose an AE2 storage cell or leave this empty for all cells.",
   "questweft.metric.questweft_ae2.item_stock.unit.one": " item",
   "questweft.metric.questweft_ae2.item_stock.unit": " items",

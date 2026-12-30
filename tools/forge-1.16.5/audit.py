@@ -60,3 +60,33 @@ assert re.findall(r'AE_TOPOLOGY (.*)', events) == [
 assert re.findall(r'AE_STARTED (.*)', events) == [
     'prerequisite=1/128 dependent=0 parallel=1', 'prerequisite=2/128 dependent=1 parallel=2']
 print('PASS cell validation, grid split and partial prerequisite')
+
+assert re.findall(r'AE_UPTIME tick=(\d+) progress=(\d+) rival=0', events) == [
+    ('139', '40'), ('160', '0'), ('225', '40')]
+print('PASS linked uptime reset, recovery and competing link rejection')
+
+assert 'AE_PATTERN_RESTORE active=true legacy=false' in events
+keyed = re.findall(r'AE_PATTERN (questweft_ae2:pattern/[a-f0-9-]{36}) jobs=(\d+) delivered=(\d+) wrong=0', events)
+assert [(jobs, delivered) for key, jobs, delivered in keyed] == [('1', '1'), ('2', '2')]
+assert keyed[0][0] == keyed[1][0]
+assert 'AE_REPLACE cpuBusy=true pushed=true cells=0 jobs=2 accepted=2' in events
+print('PASS processing keys, active CPU and assembler swaps, drive removal')
+
+samples = re.findall(r'AE_SUM tick=(\d+) filter=minecraft:(bread|water) left=(-?\d+) right=(-?\d+) sum=(\d+) targets=(\d+) rival=(\d+)', events)
+assert len(samples) == 10
+for tick, resource, left, right, total, targets, rival in samples:
+    assert rival == '0'
+    amount = 32 if resource == 'bread' else 500
+    if tick == '390':
+        assert int(left) < 0 and int(right) < 0 and total == "0" and targets == "1"
+    else:
+        assert int(left) == int(right) == amount
+        assert int(total) == (amount * 2 if tick == '260' else 0)
+        assert int(targets) == (2 if tick == '260' else 1)
+assert [t for t, resource, *_ in samples if resource == 'bread'] == ['240', '260', '280', '300', '390', '500']
+assert [t for t, resource, *_ in samples if resource == 'water'] == ['240', '260', '280', '300']
+print('PASS opposite faces, separate storage, reversed links, fluid and topology controls')
+chunks = re.findall(r'AE_CHUNK tick=(\d+) loaded=(\w+) progress=(\d+) rival=0', events)
+assert [(tick, loaded) for tick, loaded, _ in chunks] == [('399','true'), ('560','false'), ('710','true')]
+assert int(chunks[0][2]) >= 40 and int(chunks[1][2]) == 0 and int(chunks[2][2]) >= 40
+print('PASS linked network chunk unload and fresh tile recovery')

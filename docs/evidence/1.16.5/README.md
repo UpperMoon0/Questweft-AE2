@@ -2,7 +2,7 @@
 
 The [dedicated-server log](storage.log.txt) records the run alongside the [loaded mod hashes](mods.sha256). The two adapter jars in that list include disposable fixtures. Keep those jars away from production worlds. The normal build excludes the acceptance source set.
 
-Tested the changes in this evidence commit against Forge module base `f2aac02`. The regular Forge build and 16 tests passed, including the ASM checks of pinned call descriptors and counts.
+Tested the changes in this evidence commit against Forge module base `a6a0811`. The regular Forge build and 18 tests passed, including the ASM checks of pinned call descriptors and counts.
 
 ## Results for issues 2 and 3
 
@@ -19,7 +19,7 @@ The 8.4.7 network planned eight sticks from a log through two crafting patterns.
 
 The [8.4.7 crafting API](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/api/java/appeng/api/networking/crafting/ICraftingGrid.java#L53-L65) accepts an IAEItemStack target. The [requester callback](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/api/java/appeng/api/networking/crafting/ICraftingRequester.java#L41-L51) uses item stacks too. This version cannot verify fluid jobs through that API. The [CPU](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/main/java/appeng/me/cluster/implementations/CraftingCPUCluster.java#L279-L333) subtracts final output before calling its link. The [link](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/main/java/appeng/crafting/CraftingLink.java#L150-L159) returns the unaccepted remainder. No machine recipe is passed with that response. A processor outside AE2 needs separate machine-side evidence before claiming manufacturing.
 
-The [live wireless session](wireless/README.md) used a separate client run. Remaining coverage includes live CPU and assembler replacement and hidden remote backing stores. See [prior restart and assembler recovery](https://github.com/UpperMoon0/Questweft/blob/8e92c79/docs/evidence/1.16.5/storage/assembler-recovery.md) for the interrupted dispatch case.
+The [live wireless session](wireless/README.md) used a separate client run. Remaining coverage includes hidden remote backing stores. See [prior restart and assembler recovery](https://github.com/UpperMoon0/Questweft/blob/8e92c79/docs/evidence/1.16.5/storage/assembler-recovery.md) for the interrupted dispatch case.
 
 ## P2P ownership and delivery eligibility
 
@@ -56,6 +56,36 @@ Removing the central energy cell split the AE2 grid into two active grids. Repla
 
 After one cancellation and two manual glass returns, `ALL_STARTED` unlocked when delivery reached 1/128. At that point the parallel job had one credit and the new dependent had zero. The second return took those counters to 2/128, two and one. The other team earned zero.
 
+
+## Linked recovery
+
+An observer team bound a local network endpoint. A second team could not bind that same endpoint. Both teams sampled the registered `external_targets` goal through Core on every server tick from 100 to 225. The objective requires at least one target for 200 ticks. Its published progress was 40 at tick 139, zero at tick 160 with the barrel missing and 40 again at tick 225 after replacement. The rival remained at zero. Core publishes intermediate timed values in steps of 20 ticks.
+
+### Processing attribution and machine replacement
+
+The [pinned CPU submission path](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/main/java/appeng/me/cluster/implementations/CraftingCPUCluster.java#L817-L888) installs the plan and root output before returning a successful link. Questweft identifies a unique submitted producer for that output. The pattern command, matching order and delivery selectors used the same encoded layout. Two returns each earned one matching order and delivery. The wrong layout earned zero.
+
+The [native CPU save and restore](https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5/src/main/java/appeng/me/cluster/implementations/CraftingCPUCluster.java#L1055-L1156) retained the stored key. The fixture loaded a copy of the waiting CPU's NBT on an isolated powered CPU without the requester link, then loaded a pre-key copy and checked that the old key cleared. This tests serialization independently of the earlier process restart.
+
+The fixture replaced a busy CPU after its fourth sand dispatch, removed its drive and replaced another powered assembler immediately after a successful pattern push. Detached tiles remained unavailable. The new CPU was online, with zero visible cells. Totals stayed at two accepted glass items and two glass jobs. Neither replacement added an assembly. These tests establish attribution during interruption. They do not promise automatic upstream job resumption.
+
+## Overlapping stock across networks
+
+The fixture connects two independent networks to opposite faces of one barrel holding 32 bread. A third network faces a separate barrel holding 32. It repeats the setup with 500 mB of water per tank using Forge fluid handlers. Each team owns two links and samples actual FTB tasks using `LINKED` and `SUM` with an unfinished threshold of 2,048.
+
+| Links | Bread progress | Water progress | Distinct endpoints |
+| --- | ---: | ---: | ---: |
+| Same backing, tick 240 | 0 | 0 | 1 |
+| Separate backing, tick 260 | 64 | 1,000 | 2 |
+| Shared backing, reverse links at 280 | 0 | 0 | 1 |
+| Original order at 300 | 0 | 0 | 1 |
+
+An ambiguous aggregate yields an unavailable reading and zero progress. It cannot satisfy a maximum or exact-zero test. Each independent probe still saw 32 bread or 500 mB. Rival link attempts failed and rival progress stayed at zero. Physical keys use world dimension and block position. The adapters cannot identify concealed shared inventories behind distinct remote endpoints.
+
+Joining both item grids via a central power cell caused both direct readings to become unavailable at tick 390. Removing the bridge restored the independent readings at tick 500. Both situations left the ambiguous total unavailable.
+
+The fixture separately linked an online goal to a powered network in a remote chunk, released its forced ticket and checked the chunk was absent. Progress reset to zero without loading the chunk. Restoring the ticket produced a new block entity and positive progress on the original link. The old entity stayed unavailable and the control team received zero.
+
 ## Reproduce
 
 To verify the recorded results from this adapter root, run `python3 tools/forge-1.16.5/audit.py`.
@@ -70,4 +100,4 @@ bash gradlew -p "$work/test/forge-1.16.5" --max-workers=2 -Porg.gradle.java.inst
 
 The [staging tool](../../../tools/forge-1.16.5/storage.py) copies the module into a new directory, swaps the development-client launcher for a dedicated-server world tick subscriber and positions the fixture near spawn. See [LegacyFactoryTest](../../../forge-1.16.5/src/acceptance/java/dev/nstut/questweft/ae2/LegacyFactoryTest.java) for the tick sequence.
 
-Repeat the same step in the sibling adapter and put both disposable adapter jars from their `test/forge-1.16.5/build/libs` directories on a fresh Forge 36.2.42 server with the dependencies listed in the hash file. Use a fresh disposable flat world, seed 1048576, view distance 3, spawn protection 0, structures disabled, offline mode and loopback only. Set `generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structures":{"structures":{}}}`. Copy both example chapters to the server as described above. Start with `-Dquestweft.verifyExample=true`, Java 8, two active processors, a 1,100 MiB heap and nogui. No player joins. The fixture uses distinct deterministic test teams. Require `P2P_CHECK PASS`, both `AE_DEPENDENCY` and `AE_EXTERNAL` pairs, all six `EXAMPLE` lines across the two adapters, `QUESTWEFT_AE2_16_OK` and `QUESTWEFT_REFINED_STORAGE_16_OK`, then issue `save-all flush` and `stop`. Do not reuse this world or distribute the instrumented jars.
+Repeat the same step in the sibling adapter and put both disposable adapter jars from their `test/forge-1.16.5/build/libs` directories on a fresh Forge 36.2.42 server with the dependencies listed in the hash file. Use a fresh disposable flat world, seed 1048576, view distance 3, spawn protection 0, structures disabled, offline mode and loopback only. Before the first boot, use Core’s `tools/forge-1.16.5/flat.py` function `seed_world(server / "world")` to write the native four-layer preset and set `level-type=default`. Copy both example chapters to the server as described above. Start with `-Dquestweft.verifyExample=true`, Java 8, two active processors, a 1,100 MiB heap and nogui. No player joins. The fixture uses distinct deterministic test teams. Require `P2P_CHECK PASS`, both `AE_DEPENDENCY` and `AE_EXTERNAL` pairs, all six `EXAMPLE` lines across the two adapters, `QUESTWEFT_AE2_16_OK` and `QUESTWEFT_REFINED_STORAGE_16_OK`, then issue `save-all flush` and `stop`. Do not reuse this world or distribute the instrumented jars.

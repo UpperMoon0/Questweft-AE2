@@ -38,6 +38,23 @@ public class CpuContractTest {
         assertEquals("offer offer decrement offer complete decrement offer complete ", events.toString());
     }
 
+    @Test public void planAndRootExistBeforeSuccessfulReturns() throws Exception {
+        ClassNode owner = cluster();
+        assertTrue(owner.fields.stream().anyMatch(f -> f.name.equals("tasks") && f.desc.equals("Ljava/util/Map;")));
+        StringBuilder events = new StringBuilder();
+        for (MethodNode method : owner.methods) {
+            if (!method.name.equals("submitJob")) continue;
+            for (AbstractInsnNode insn : method.instructions.toArray()) {
+                if (insn instanceof MethodInsnNode && ((MethodInsnNode)insn).name.equals("setJob"))
+                    events.append("plan ");
+                if (insn.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD
+                        && ((FieldInsnNode)insn).name.equals("finalOutput")) events.append("root ");
+                if (insn.getOpcode() == org.objectweb.asm.Opcodes.ARETURN) events.append("exit ");
+            }
+        }
+        assertEquals("exit exit exit plan root exit exit exit ", events.toString());
+    }
+
     @Test public void onlyTerminalMethodMarksTheLinkDone() throws Exception {
         ClassNode owner = cluster();
         int terminal = 0;

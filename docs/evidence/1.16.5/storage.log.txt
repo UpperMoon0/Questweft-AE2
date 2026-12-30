@@ -1,50 +1,70 @@
-[04:29:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:424]: Starting factory BlockPos{x=3, y=16, z=-64}
-[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:checkCells:535]: AE_CELLS matched=1 mismatched=0 invalid=16
-[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:400]: AE_TARGETS tick=100 buses=2 targets=1
-[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:407]: AE_AMBIGUOUS tick=100 item_stock=unavailable
-[04:29:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 100 sent=false busy=false job=0
-[04:29:59] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 120 sent=true busy=true job=0
-[04:29:59] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:647]: AE_DELIVERY offeredTotal=4 accepted=1
-[04:29:59] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:647]: AE_DELIVERY offeredTotal=8 accepted=2
-[04:30:00] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 140 sent=true busy=false job=1
-[04:30:01] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:400]: AE_TARGETS tick=160 buses=2 targets=0
-[04:30:01] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 160 sent=true busy=false job=1
-[04:30:02] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 180 sent=true busy=false job=1
-[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:110]: P2P_CHECK tick=200 prior=1/1 outputs=1/0 channels=1/0
-[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 200 sent=true busy=false job=1
-[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:checkAeFaces:572]: QUESTWEFT_AE_FACE_16_OK
-[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:400]: AE_TARGETS tick=210 buses=2 targets=1
-[04:30:03] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:407]: AE_AMBIGUOUS tick=210 item_stock=unavailable
-[04:30:04] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 220 sent=true busy=false job=1
-[04:30:05] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 240 sent=true busy=false job=1
-[04:30:05] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:272]: AE_DEPENDENCY prerequisite=3 unlocked=true dependent=0 parallel=1
-[04:30:05] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:273]: AE_REQUEST accepted=3 refused=5 jobs=1 other=0
-[04:30:06] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 260 sent=true busy=true job=1
-[04:30:06] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:647]: AE_DELIVERY offeredTotal=4 accepted=1
-[04:30:07] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:647]: AE_DELIVERY offeredTotal=8 accepted=2
-[04:30:07] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 280 sent=true busy=false job=2
-[04:30:07] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:460]: AE_FLUID tick=292 input=1300 output=1300
-[04:30:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:110]: P2P_CHECK tick=300 prior=0/0 outputs=0/0 channels=0/0
-[04:30:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 300 sent=true busy=false job=2
-[04:30:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:389]: AE_TOPOLOGY tick=305 joined=false detached=unavailable
-[04:30:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:460]: AE_FLUID tick=312 input=0 output=0
-[04:30:09] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 320 sent=true busy=false job=2
-[04:30:10] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 340 sent=true busy=false job=2
-[04:30:11] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 360 sent=true busy=false job=2
-[04:30:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 380 sent=true busy=false job=2
-[04:30:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:389]: AE_TOPOLOGY tick=390 joined=true detached=unavailable
-[04:30:13] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:110]: P2P_CHECK tick=400 prior=1/1 outputs=1/0 channels=1/0
-[04:30:13] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:117]: P2P_CHECK PASS
-[04:30:13] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 400 sent=true busy=false job=2
-[04:30:14] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:252]: CPU 420 sent=true busy=false job=2
-[04:30:14] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:296]: AE_DEPENDENCY secondJob=true dependent=1 parallel=2 accepted=6 other=0
-[04:30:14] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:297]: QUESTWEFT_CPU_16_OK
-[04:30:20] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:343]: AE_EXTERNAL dispatched=1 cancelled=true jobs=0 delivery=0
-[04:30:24] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:355]: AE_STARTED prerequisite=1/128 dependent=0 parallel=1
-[04:30:24] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:357]: AE_EXTERNAL dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0
-[04:30:28] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:355]: AE_STARTED prerequisite=2/128 dependent=1 parallel=2
-[04:30:29] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:475]: QUESTWEFT_AE2_16_OK
-[04:30:29] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:verifyExample:582]: EXAMPLE 0000000000A21611 completed_job progress=1 other=0
-[04:30:29] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:verifyExample:582]: EXAMPLE 0000000000A21612 accepted_output progress=3 other=0
-[04:30:32] [Server thread/INFO] [minecraft/DedicatedServer]: Saved the game
-[04:30:32] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[05:02:36] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:655]: Starting factory BlockPos{x=3, y=16, z=-64}
+[05:02:42] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:checkCells:801]: AE_CELLS matched=1 mismatched=0 invalid=16
+[05:02:42] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:631]: AE_TARGETS tick=100 buses=2 targets=1
+[05:02:42] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:638]: AE_AMBIGUOUS tick=100 item_stock=unavailable
+[05:02:42] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 100 sent=false busy=false job=0
+[05:02:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 120 sent=true busy=true job=0
+[05:02:43] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:913]: AE_DELIVERY offeredTotal=4 accepted=1
+[05:02:44] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:913]: AE_DELIVERY offeredTotal=8 accepted=2
+[05:02:44] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:observeSharedTarget:588]: AE_UPTIME tick=139 progress=40 rival=0
+[05:02:44] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 140 sent=true busy=false job=1
+[05:02:45] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:631]: AE_TARGETS tick=160 buses=2 targets=0
+[05:02:45] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:observeSharedTarget:588]: AE_UPTIME tick=160 progress=0 rival=0
+[05:02:45] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 160 sent=true busy=false job=1
+[05:02:46] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 180 sent=true busy=false job=1
+[05:02:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:110]: P2P_CHECK tick=200 prior=1/1 outputs=1/0 channels=1/0
+[05:02:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 200 sent=true busy=false job=1
+[05:02:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:checkAeFaces:838]: QUESTWEFT_AE_FACE_16_OK
+[05:02:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:631]: AE_TARGETS tick=210 buses=2 targets=1
+[05:02:47] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:638]: AE_AMBIGUOUS tick=210 item_stock=unavailable
+[05:02:48] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 220 sent=true busy=false job=1
+[05:02:48] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:observeSharedTarget:588]: AE_UPTIME tick=225 progress=40 rival=0
+[05:02:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=240 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:02:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=240 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:02:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 240 sent=true busy=false job=1
+[05:02:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:285]: AE_DEPENDENCY prerequisite=3 unlocked=true dependent=0 parallel=1
+[05:02:49] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:286]: AE_REQUEST accepted=3 refused=5 jobs=1 other=0
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=260 filter=minecraft:bread left=32 right=32 sum=64 targets=2 rival=0
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=260 filter=minecraft:water left=500 right=500 sum=1000 targets=2 rival=0
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 260 sent=true busy=true job=1
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:913]: AE_DELIVERY offeredTotal=4 accepted=1
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest$Requester:injectCraftedItems:913]: AE_DELIVERY offeredTotal=8 accepted=2
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=280 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=280 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:02:53] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 280 sent=true busy=false job=2
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:696]: AE_FLUID tick=292 input=1300 output=1300
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:110]: P2P_CHECK tick=300 prior=0/0 outputs=0/0 channels=0/0
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=300 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=300 filter=minecraft:water left=500 right=500 sum=0 targets=1 rival=0
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 300 sent=true busy=false job=2
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:620]: AE_TOPOLOGY tick=305 joined=false detached=unavailable
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:696]: AE_FLUID tick=312 input=0 output=0
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 320 sent=true busy=false job=2
+[05:02:54] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 340 sent=true busy=false job=2
+[05:02:55] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 360 sent=true busy=false job=2
+[05:02:56] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 380 sent=true busy=false job=2
+[05:02:56] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:externalTargets:620]: AE_TOPOLOGY tick=390 joined=true detached=unavailable
+[05:02:56] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=390 filter=minecraft:bread left=-1 right=-1 sum=0 targets=1 rival=0
+[05:02:57] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:observeChunk:543]: AE_CHUNK tick=399 loaded=true progress=40 rival=0
+[05:02:57] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:110]: P2P_CHECK tick=400 prior=1/1 outputs=1/0 channels=1/0
+[05:02:57] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.P2PProbe:tick:117]: P2P_CHECK PASS
+[05:02:57] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 400 sent=true busy=false job=2
+[05:02:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:265]: CPU 420 sent=true busy=false job=2
+[05:02:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:309]: AE_DEPENDENCY secondJob=true dependent=1 parallel=2 accepted=6 other=0
+[05:02:58] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:process:310]: QUESTWEFT_CPU_16_OK
+[05:03:02] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:linkedSums:481]: AE_SUM tick=500 filter=minecraft:bread left=32 right=32 sum=0 targets=1 rival=0
+[05:03:04] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:385]: AE_PATTERN_RESTORE active=true legacy=false
+[05:03:04] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:388]: AE_EXTERNAL dispatched=1 cancelled=true jobs=0 delivery=0
+[05:03:05] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:observeChunk:543]: AE_CHUNK tick=560 loaded=false progress=0 rival=0
+[05:03:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:400]: AE_PATTERN questweft_ae2:pattern/9a25eb0b-9e8e-39ca-bc9d-556a562ee158 jobs=1 delivered=1 wrong=0
+[05:03:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:404]: AE_STARTED prerequisite=1/128 dependent=0 parallel=1
+[05:03:08] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:406]: AE_EXTERNAL dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0
+[05:03:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:400]: AE_PATTERN questweft_ae2:pattern/9a25eb0b-9e8e-39ca-bc9d-556a562ee158 jobs=2 delivered=2 wrong=0
+[05:03:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:processExternal:404]: AE_STARTED prerequisite=2/128 dependent=1 parallel=2
+[05:03:12] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:observeChunk:543]: AE_CHUNK tick=710 loaded=true progress=120 rival=0
+[05:03:21] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:735]: AE_REPLACE cpuBusy=true pushed=true cells=0 jobs=2 accepted=2
+[05:03:21] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:run:741]: QUESTWEFT_AE2_16_OK
+[05:03:21] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:verifyExample:848]: EXAMPLE 0000000000A21611 completed_job progress=1 other=0
+[05:03:21] [Server thread/INFO] [STDOUT/]: [dev.nstut.questweft.ae2.LegacyFactoryTest:verifyExample:848]: EXAMPLE 0000000000A21612 accepted_output progress=3 other=0
+[05:03:25] [Server thread/INFO] [minecraft/DedicatedServer]: Saved the game
+[05:03:25] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server

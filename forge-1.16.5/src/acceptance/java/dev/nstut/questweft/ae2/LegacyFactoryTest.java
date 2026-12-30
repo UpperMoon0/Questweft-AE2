@@ -155,10 +155,23 @@ public final class LegacyFactoryTest {
     }
 
     static TeamData team;
-    static appeng.tile.crafting.CraftingTileEntity cpu;
+    static appeng.tile.crafting.CraftingTileEntity cpu, restoreCpu;
     static java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingJob> plan;
     static boolean sent, secondJob;
-    static TileEntity isolated;
+    static TileEntity isolated, removedDrive;
+    static Task matchedJob, matchedDelivery, wrongJob;
+    static ResourceLocation patternKey;
+    static Task filtered(String kind, String key) {
+        Task task = TaskType.createTask(quest, "questweft_ae2:" + kind);
+        task.id = file.newID();
+        CompoundNBT tag = new CompoundNBT();
+        tag.putLong("count", 128);
+        tag.putString("output", "minecraft:glass");
+        tag.putString("recipe", key);
+        task.readData(tag);
+        task.onCreated();
+        return task;
+    }
     static Task complete, nested, external, externalAccepted, externalManufactured, startedJob;
     static appeng.tile.misc.InterfaceTileEntity provider;
     static net.minecraft.inventory.IInventory receiver;
@@ -340,7 +353,7 @@ public final class LegacyFactoryTest {
     // Give the interface a receiver only after both assembler jobs finish. A barrel
     // cannot manufacture glass, so manual delivery must remain distinct from assembly.
     static void processExternal(ServerWorld level) throws Exception {
-        if (tick < 425) return;
+        if (tick < 425 || tick > 780) return;
         appeng.me.cluster.implementations.CraftingCPUCluster cluster = cpu.getCluster();
         appeng.api.networking.security.IActionSource source = cluster.getActionSource();
         appeng.api.networking.crafting.ICraftingGrid service = cpu.getProxy().getCrafting();
@@ -348,6 +361,10 @@ public final class LegacyFactoryTest {
                 .getStorageChannel(appeng.api.storage.channels.IItemStorageChannel.class);
         appeng.api.config.Actionable execute = appeng.api.config.Actionable.MODULATE;
         if (tick == 425) {
+            BlockPos checkPos = cpu.getBlockPos().above(15);
+            block(level, checkPos.below(), "appliedenergistics2:creative_energy_cell");
+            restoreCpu = (appeng.tile.crafting.CraftingTileEntity)
+                    block(level, checkPos, "appliedenergistics2:1k_crafting_storage");
             receiver = (net.minecraft.inventory.IInventory) block(level, provider.getBlockPos().above(), "minecraft:barrel");
             ItemStack pattern = new ItemStack(Registry.ITEM.get(new ResourceLocation("appliedenergistics2:encoded_pattern")));
             ItemStack[] slots = new ItemStack[9];
@@ -355,12 +372,24 @@ public final class LegacyFactoryTest {
             slots[0] = new ItemStack(Items.SAND);
             appeng.items.misc.EncodedPatternItem.encodeProcessingPattern(pattern, slots,
                     new ItemStack[]{new ItemStack(Items.GLASS), ItemStack.EMPTY, ItemStack.EMPTY});
+            patternKey = PatternKey.of(pattern);
+            check(patternKey != null && PatternKey.of(encode(level, Items.OAK_LOG, 1)) == null, "Processing layout");
+            net.minecraftforge.common.util.FakePlayer author = new net.minecraftforge.common.util.FakePlayer(level,
+                    new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes(
+                            "OfflinePlayer:PatternAE".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "PatternAE"));
+            author.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, pattern.copy());
+            check(level.getServer().getCommands().performCommand(author.createCommandSourceStack(),
+                    "questweft ae-pattern") == 1, "AE pattern command");
+            matchedJob = filtered("completed_job", patternKey.toString());
+            matchedDelivery = filtered("accepted_output", patternKey.toString());
+            wrongJob = filtered("completed_job", patternKey + "_other");
+            file.refreshIDMap();
             check(provider.getInventoryByName("patterns").insertItem(2, pattern, false).isEmpty(), "External pattern");
             check(cpu.getProxy().getStorage().getInventory(channel).injectItems(
-                    channel.createStack(new ItemStack(Items.SAND, 3)), execute, source)==null, "Sand supply");
+                    channel.createStack(new ItemStack(Items.SAND, 4)), execute, source)==null, "Sand supply");
             plan = null;
         }
-        if (tick == 480 || tick == 560 || tick == 640) {
+        if (tick == 480 || tick == 560 || tick == 640 || tick == 720) {
             check(!cluster.isBusy(), "CPU still busy");
             plan = service.beginCraftingJob(level, cpu.getProxy().getGrid(), source,
                     channel.createStack(new ItemStack(Items.GLASS)), null);
@@ -376,7 +405,23 @@ public final class LegacyFactoryTest {
             int previous = tick == 700 ? 1 : 0;
             check(team.getProgress(external)==previous && team.getProgress(externalAccepted)==previous, "Premature glass");
             check(team.canStartTasks(startedJob.quest) == (previous > 0), "Incorrect STARTED gate");
+            CompoundNBT stored = new CompoundNBT();
+            cluster.writeToNBT(stored);
+            check(stored.getString("questweft:processing_pattern").equals(patternKey.toString()), "Missing pattern key");
             if (tick == 540) {
+                // Exercise native CPU NBT on an independent powered cluster. Exclude the
+                // requester link so the copy cannot become a second live requester.
+                stored.remove("link");
+                restoreCpu.getCluster().readFromNBT(stored);
+                CompoundNBT restored = new CompoundNBT();
+                restoreCpu.getCluster().writeToNBT(restored);
+                check(restored.getString("questweft:processing_pattern").equals(patternKey.toString()),
+                        "Restored key missing");
+                stored.remove("questweft:processing_pattern");
+                restoreCpu.getCluster().readFromNBT(stored);
+                restoreCpu.getCluster().writeToNBT(restored);
+                check(!restored.contains("questweft:processing_pattern"), "Stale key on unkeyed job");
+                System.out.println("AE_PATTERN_RESTORE active=true legacy=false");
                 cluster.cancel();
                 check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Cancellation credit");
                 System.out.println("AE_EXTERNAL dispatched=1 cancelled=true jobs=0 delivery=0");
@@ -391,6 +436,10 @@ public final class LegacyFactoryTest {
                         && ae.getProgress(external)==0 && ae.getProgress(externalAccepted)==0, "Manual glass attribution");
                 check(team.canStartTasks(startedJob.quest) && !team.isCompleted(externalAccepted)
                         && team.getProgress(startedJob)==previous && ae.getProgress(startedJob)==0, "STARTED leakage");
+                System.out.println("AE_PATTERN " + patternKey + " jobs=" + team.getProgress(matchedJob)
+                        + " delivered=" + team.getProgress(matchedDelivery) + " wrong=" + team.getProgress(wrongJob));
+                check(team.getProgress(matchedJob) == previous + 1 && team.getProgress(matchedDelivery) == previous + 1
+                        && team.getProgress(wrongJob) == 0, "Pattern attribution");
                 System.out.println("AE_STARTED prerequisite=" + team.getProgress(externalAccepted)
                         + "/128 dependent=" + team.getProgress(startedJob) + " parallel=" + team.getProgress(external));
                 if (tick == 620) System.out.println("AE_EXTERNAL dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0");
@@ -398,7 +447,189 @@ public final class LegacyFactoryTest {
         }
     }
 
+
+    private static final TileEntity[][] sources = new TileEntity[2][3];
+    private static final Task[] stocks = new Task[2];
+    private static final TeamData[] stockTeams = new TeamData[2];
+    private static Task targets;
+
+    static TileEntity connect(ServerWorld level, BlockPos pos, Direction face, boolean fluid) {
+        TileEntity power = block(level, pos.above(), "appliedenergistics2:creative_energy_cell");
+        appeng.api.definitions.IParts parts = appeng.core.Api.instance().definitions().parts();
+        appeng.api.parts.IPartHost host = (appeng.api.parts.IPartHost)block(level, pos, "appliedenergistics2:cable_bus");
+        host.addPart(parts.cableGlass().stack(appeng.api.util.AEColor.TRANSPARENT, 1),
+                appeng.api.util.AEPartLocation.INTERNAL, null, net.minecraft.util.Hand.MAIN_HAND);
+        host.addPart((fluid ? parts.fluidStorageBus() : parts.storageBus()).stack(1),
+                appeng.api.util.AEPartLocation.fromFacing(face), null, net.minecraft.util.Hand.MAIN_HAND);
+        return power;
+    }
+
+    // Two independent networks see opposite faces of one barrel. A third sees an identical private barrel.
+    static void linkedSums(ServerWorld level) throws Exception {
+        BlockPos shared = level.getSharedSpawnPos().above(48).east(5);
+        if (tick == 1) {
+            for (int k = 0; k < 2; k++) {
+                BlockPos common = shared.above(k * 6);
+                BlockPos separate = common.east(6);
+                for (BlockPos pos : new BlockPos[]{common, separate}) {
+                    if (k == 0) ((net.minecraft.inventory.IInventory)block(level, pos, "minecraft:barrel"))
+                            .setItem(0, new ItemStack(Items.BREAD, 32));
+                    else tank(level, pos).fill(new FluidStack(Fluids.WATER, 500), FluidAction.EXECUTE);
+                }
+                sources[k][0] = connect(level, common.west(), Direction.EAST, k == 1);
+                sources[k][1] = connect(level, common.east(), Direction.WEST, k == 1);
+                sources[k][2] = connect(level, separate.west(), Direction.EAST, k == 1);
+                stockTeams[k] = file.getData(new UUID(16, 60 + k));
+                stocks[k] = sumTask(k == 0 ? "item_stock" : "fluid_stock", k == 0 ? "minecraft:bread" : "minecraft:water");
+            }
+            targets = sumTask("external_targets", "");
+            file.refreshIDMap();
+        }
+        if (tick == 330) block(level, shared.above(), "appliedenergistics2:creative_energy_cell");
+        if (tick == 410) level.removeBlock(shared.above(), false);
+        if (tick != 240 && tick != 260 && tick != 280 && tick != 300 && tick != 390 && tick != 500) return;
+        Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+        java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+        java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+        java.lang.reflect.Method add = links.getDeclaredMethod("add", UUID.class, TileEntity.class);
+        of.setAccessible(true);
+        bind.setAccessible(true);
+        add.setAccessible(true);
+        Object registry = of.invoke(null, level.getServer());
+        for (int k = 0; k < 2; k++) {
+            if (tick >= 390 && k == 1) continue;
+            TileEntity[] group = sources[k];
+            TeamData ownerTeam = stockTeams[k];
+            if (tick <= 300) {
+                int first = tick == 280 ? 1 : 0;
+                int second = tick == 260 ? 2 : 1 - first;
+                check((boolean)bind.invoke(registry, ownerTeam.uuid, group[first])
+                        && (boolean)add.invoke(registry, ownerTeam.uuid, group[second])
+                        && !(boolean)add.invoke(registry, rival.uuid, group[first]), "Link pair");
+            }
+            measure.invoke(stocks[k], ownerTeam, level.getServer());
+            measure.invoke(stocks[k], rival, level.getServer());
+            measure.invoke(targets, ownerTeam, level.getServer());
+            java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+            field.setAccessible(true);
+            Metrics.MultiProbe probe = (Metrics.MultiProbe)field.get(stocks[k]);
+            String filter = k == 0 ? "minecraft:bread" : "minecraft:water";
+            long left = probe.read(group[0], filter), right = probe.read(group[1], filter);
+            long sum = ownerTeam.getProgress(stocks[k]);
+            long unique = ownerTeam.getProgress(targets);
+            System.out.println("AE_SUM tick=" + tick + " filter=" + filter + " left=" + left + " right=" + right
+                    + " sum=" + sum + " targets=" + unique + " rival=" + rival.getProgress(stocks[k]));
+            long unit = k == 0 ? 32 : 500;
+            if (tick == 390) {
+                check(left < 0 && right < 0 && sum == 0 && unique == 1, "Merged duplicate");
+            } else {
+                check(left == unit && right == unit && sum == (tick == 260 ? unit * 2 : 0)
+                        && unique == (tick == 260 ? 2 : 1), "Shared storage alias");
+            }
+            check(rival.getProgress(stocks[k]) == 0, "Rival stock");
+        }
+    }
+
+    static Task sumTask(String kind, String filter) {
+        Task task = TaskType.createTask(quest, "questweft_ae2:" + kind);
+        task.id = file.newID();
+        CompoundNBT tag = new CompoundNBT();
+        tag.putString("filter", filter);
+        tag.putString("scope", "LINKED");
+        tag.putString("aggregation", "SUM");
+        tag.putLong("threshold", 2048);
+        task.readData(tag);
+        task.onCreated();
+        return task;
+    }
+
+    private static Task availability;
+    private static TileEntity original;
+
+    static void observeChunk(ServerWorld level) throws Exception {
+        final int chunk = 100;
+        BlockPos pos = new BlockPos(chunk * 16 + 6, 24, chunk * 16 + 6);
+        if (tick == 250 || tick == 570) {
+            level.setChunkForced(chunk, chunk, true);
+            level.getChunk(chunk, chunk);
+        }
+        if (tick == 280) {
+            original = block(level, pos, "appliedenergistics2:creative_energy_cell");
+            block(level, pos.east(), "appliedenergistics2:drive");
+            Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+            java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+            java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+            of.setAccessible(true);
+            bind.setAccessible(true);
+            check((boolean)bind.invoke(of.invoke(null, level.getServer()), observer.uuid, original), "Remote link");
+            availability = TaskType.createTask(quest, "questweft_ae2:online");
+            availability.id = file.newID();
+            CompoundNBT tag = new CompoundNBT();
+            tag.putLong("threshold", 1);
+            tag.putInt("duration", 300);
+            tag.putString("scope", "LINKED");
+            availability.readData(tag);
+            availability.onCreated();
+            file.refreshIDMap();
+        }
+        if (tick >= 340 && tick <= 710) {
+            measure.invoke(availability, observer, level.getServer());
+            measure.invoke(availability, rival, level.getServer());
+        }
+        if (tick == 399 || tick == 560 || tick == 710) {
+            boolean loaded = level.getChunkSource().getChunkNow(chunk, chunk) != null;
+            long progress = observer.getProgress(availability);
+            System.out.println("AE_CHUNK tick=" + tick + " loaded=" + loaded + " progress=" + progress
+                    + " rival=" + rival.getProgress(availability));
+            check(loaded == (tick != 560) && rival.getProgress(availability) == 0, "Chunk load state");
+            check(tick == 560 ? progress == 0 : progress >= 40, "Chunk uptime");
+            if (tick != 399) check(Metrics.identity(new ResourceLocation("questweft_ae2:online"), original) == null,
+                    "Loaded a stale endpoint");
+            if (tick == 710) check(level.getBlockEntity(pos) != original, "Expected newly loaded tile");
+        }
+        if (tick == 400 || tick == 710) level.setChunkForced(chunk, chunk, false);
+    }
+
     private static BlockPos sharedTarget;
+    private static TeamData observer, rival;
+    private static Task uptime;
+    private static java.lang.reflect.Method measure;
+
+    // Exercise real Core sampling on every server tick for two deterministic teams.
+    static void observeSharedTarget(ServerWorld level) throws Exception {
+        if (tick == 100) {
+            observer = file.getData(new UUID(16, 50));
+            rival = file.getData(new UUID(16, 52));
+            Class<?> links = Class.forName("dev.nstut.questweft.Bindings");
+            java.lang.reflect.Method of = links.getDeclaredMethod("of", net.minecraft.server.MinecraftServer.class);
+            java.lang.reflect.Method bind = links.getDeclaredMethod("bind", UUID.class, TileEntity.class);
+            of.setAccessible(true);
+            bind.setAccessible(true);
+            Object registry = of.invoke(null, level.getServer());
+            check((boolean)bind.invoke(registry, observer.uuid, extPower)
+                    && !(boolean)bind.invoke(registry, rival.uuid, extPower), "External link ownership");
+            uptime = TaskType.createTask(quest, "questweft_ae2:external_targets");
+            uptime.id = file.newID();
+            CompoundNBT tag = new CompoundNBT();
+            tag.putLong("threshold", 1);
+            tag.putInt("duration", 200);
+            tag.putString("scope", "LINKED");
+            uptime.readData(tag);
+            uptime.onCreated();
+            file.refreshIDMap();
+            measure = uptime.getClass().getDeclaredMethod("measure", TeamData.class, net.minecraft.server.MinecraftServer.class);
+            measure.setAccessible(true);
+        }
+        if (tick < 100 || tick > 225) return;
+        measure.invoke(uptime, observer, level.getServer());
+        measure.invoke(uptime, rival, level.getServer());
+        if (tick == 139 || tick == 160 || tick == 225) {
+            System.out.println("AE_UPTIME tick=" + tick + " progress=" + observer.getProgress(uptime)
+                    + " rival=" + rival.getProgress(uptime));
+            check(observer.getProgress(uptime) == (tick == 160 ? 0 : 40) && rival.getProgress(uptime) == 0,
+                    "External uptime");
+        }
+    }
 
     // Both dedicated fixtures address the same barrel from different pairs of faces.
     static void externalTargets(ServerWorld level) throws Exception {
@@ -473,7 +704,12 @@ public final class LegacyFactoryTest {
             placeAeFaces(level, pos.above(3).south());
             file.refreshIDMap();
         }
-        if (Boolean.getBoolean("questweft.verifyExample")) externalTargets(level);
+        if (Boolean.getBoolean("questweft.verifyExample")) {
+            externalTargets(level);
+            observeSharedTarget(level);
+            observeChunk(level);
+            linkedSums(level);
+        }
         if (tick == 90) checkCells();
         checkAeFaces();
         if (tick == 220) {
@@ -506,7 +742,37 @@ public final class LegacyFactoryTest {
         }
         process(level);
         processExternal(level);
-        if (tick == 720) {
+        if (tick == 780) {
+            check(cpu.getCluster().isBusy() && receiver.getItem(0).getCount() == 4, "Expected outstanding glass");
+            BlockPos pos = cpu.getBlockPos();
+            level.removeBlock(pos, false);
+            block(level, pos, "appliedenergistics2:1k_crafting_storage");
+            removedDrive = level.getBlockEntity(pos.south().west());
+            level.removeBlock(pos.south().west(), false);
+
+            // Remove a second assembler after it has taken inputs and before its next tick.
+            BlockPos extra = assembler.getBlockPos().west(2);
+            assembler = (MolecularAssemblerTileEntity)block(level, extra, "appliedenergistics2:molecular_assembler");
+            bind(level, assembler);
+        }
+        if (tick == 815) {
+            check(push(level), "Replacement dispatch");
+            level.removeBlock(assembler.getBlockPos(), false);
+            block(level, assembler.getBlockPos(), "appliedenergistics2:molecular_assembler");
+        }
+        if (tick == 880) {
+            ResourceLocation online = new ResourceLocation("questweft_ae2:online");
+            TileEntity replacement = level.getBlockEntity(cpu.getBlockPos());
+            check(Metrics.identity(online, cpu) == null && Metrics.identity(online, assembler) == null
+                    && Metrics.identity(online, removedDrive) == null && Metrics.identity(online, replacement) != null,
+                    "Replacement endpoint identity");
+            java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+            field.setAccessible(true);
+            Metrics.Probe cells = (Metrics.Probe)field.get(TaskType.createTask(quest, "questweft_ae2:cells"));
+            check(cells.read(replacement, "") == 0 && team.getProgress(external) == 2
+                    && team.getProgress(externalAccepted) == 2, "Replacement credit");
+            System.out.println("AE_REPLACE cpuBusy=true pushed=true cells=0 jobs=2 accepted=2");
+
             check(ae.getProgress(assembly) == 1 && ae.getProgress(pushed) == 1, "AE counts");
             check(
                     team.getProgress(assembly) == 0 && team.getProgress(pushed) == 0,

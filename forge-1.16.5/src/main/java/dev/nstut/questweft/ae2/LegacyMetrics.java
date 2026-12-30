@@ -42,6 +42,7 @@ public final class LegacyMetrics {
     static final String ID = "questweft_ae2";
 
     public LegacyMetrics() {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PatternKey::commands);
         FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setup);
     }
 
@@ -55,15 +56,14 @@ public final class LegacyMetrics {
         dev.nstut.questweft.api.Processing.register(ID + ":requested_assembly", "minecraft:item/quartz");
         dev.nstut.questweft.api.Processing.register(ID + ":completed_job", "minecraft:item/redstone");
         dev.nstut.questweft.api.Processing.register(ID + ":accepted_output", "minecraft:item/hopper");
-        Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (tile, filter) -> {
+        Metrics.register(ID + ":item_stock", "minecraft:item/iron_ingot", (Metrics.MultiProbe)(tile, filter, seen) -> {
             IGrid net = network(tile);
             if (net == null) return -1;
             if (!StockFilter.item(filter)) return Metrics.unavailable(Failure.FILTER);
             Item item = ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter)) : null;
             if (item == null) return Metrics.unavailable(Failure.FILTER);
-            if (SAMPLES.get(net, tile.getLevel().getGameTime(), "item_backings",
-                    () -> scanTargets(net, 0)) < 0) return Metrics.unavailable(Failure.STRUCTURE);
+            if (scanTargets(net, 0, seen) < 0) return Metrics.unavailable(Failure.STRUCTURE);
             ItemStack query = new ItemStack(item);
             IItemStorageChannel channel = appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class);
             IAEItemStack key = channel.createStack(query);
@@ -72,15 +72,14 @@ public final class LegacyMetrics {
                     .getInventory(channel).getStorageList().findPrecise(key);
             return result == null ? 0L : result.getStackSize();
         }, LegacyMetrics::network);
-        Metrics.register(ID + ":fluid_stock", "minecraft:item/water_bucket", (tile, filter) -> {
+        Metrics.register(ID + ":fluid_stock", "minecraft:item/water_bucket", (Metrics.MultiProbe)(tile, filter, seen) -> {
             IGrid net = network(tile);
             if (net == null) return -1;
             if (!StockFilter.fluid(filter)) return Metrics.unavailable(Failure.FILTER);
             net.minecraft.fluid.Fluid fluid = ForgeRegistries.FLUIDS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.FLUIDS.getValue(new ResourceLocation(filter)) : null;
             if (fluid == null) return Metrics.unavailable(Failure.FILTER);
-            if (SAMPLES.get(net, tile.getLevel().getGameTime(), "fluid_backings",
-                    () -> scanTargets(net, 1)) < 0) return Metrics.unavailable(Failure.STRUCTURE);
+            if (scanTargets(net, 1, seen) < 0) return Metrics.unavailable(Failure.STRUCTURE);
             FluidStack query = new FluidStack(fluid, 1);
             IFluidStorageChannel channel = appeng.core.Api.instance().storage().getStorageChannel(IFluidStorageChannel.class);
             IAEFluidStack key = channel.createStack(query);
@@ -100,7 +99,11 @@ public final class LegacyMetrics {
             return TickSamples.free(flags.contains(GridFlags.CANNOT_CARRY), flags.contains(GridFlags.DENSE_CAPACITY),
                     ((GridNode)node).usedChannels());
         }, tile -> tile);
-        shared("external_targets", LegacyMetrics::externalTargets);
+        Metrics.register(ID + ":external_targets", "minecraft:item/redstone", (Metrics.MultiProbe)(tile, filter, seen) -> {
+            if (!filter.isEmpty()) return Metrics.unavailable(Failure.FILTER);
+            IGrid grid = network(tile);
+            return grid == null ? -1 : scanTargets(grid, -1, seen);
+        }, LegacyMetrics::network);
         shared("wireless_users", LegacyMetrics::wirelessUsers);
         shared("p2p_channels", LegacyMetrics::tunnelChannels);
         shared("channel_peak", LegacyMetrics::peakChannels);
@@ -213,14 +216,16 @@ public final class LegacyMetrics {
 
     // Identify loaded endpoints by the actual block entity. Wrappers and bus faces can differ.
     static long externalTargets(IGrid network) {
-        return scanTargets(network, -1);
+        return scanTargets(network, -1, new java.util.HashSet<>());
     }
 
     // The upstream stock list is already aggregated. Once two live views of the
     // same kind share a target, subtracting a guessed amount could also overcredit
     // maximum or exact goals. Mark that stock unavailable until the alias is gone.
-    private static long scanTargets(IGrid network, int kind) {
-        java.util.Set<TileEntity> targets = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static long scanTargets(IGrid network, int kind, java.util.Set<Object> seen) {
+        // The set spans all contributing networks in one SUM. Include dimension so equal
+        // coordinates in different worlds remain independent. Defer publication until valid.
+        java.util.Set<Object> targets = new java.util.HashSet<>();
         for (IGridNode node : network.getNodes()) {
             if (!node.isActive() || node.getGrid() != network
                     || (!(node.getMachine() instanceof appeng.parts.misc.StorageBusPart)
@@ -235,9 +240,15 @@ public final class LegacyMetrics {
             net.minecraft.world.chunk.Chunk chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk == null) continue;
             TileEntity target = chunk.getBlockEntity(pos);
-            if (target != null && !target.isRemoved() && !targets.add(target) && kind >= 0) return -1;
+            if (target == null || target.isRemoved()) continue;
+            Object key = new java.util.AbstractMap.SimpleImmutableEntry<>(world.dimension(), pos.immutable());
+            if (kind >= 0 && (!targets.add(key) || seen.contains(key))) return -1;
+            if (kind < 0) targets.add(key);
         }
-        return targets.size();
+        int before = seen.size();
+        seen.addAll(targets);
+        int distinct = seen.size() - before;
+        return kind < 0 && !targets.isEmpty() && distinct == 0 ? -2 : distinct;
     }
 
     private static long count(IGrid grid, java.util.function.Predicate<IGridHost> matches) {
