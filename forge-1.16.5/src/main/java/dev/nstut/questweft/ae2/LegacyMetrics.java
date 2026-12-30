@@ -62,6 +62,8 @@ public final class LegacyMetrics {
             Item item = ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter)) : null;
             if (item == null) return Metrics.unavailable(Failure.FILTER);
+            if (SAMPLES.get(net, tile.getLevel().getGameTime(), "item_backings",
+                    () -> scanTargets(net, 0)) < 0) return Metrics.unavailable(Failure.STRUCTURE);
             ItemStack query = new ItemStack(item);
             IItemStorageChannel channel = appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class);
             IAEItemStack key = channel.createStack(query);
@@ -77,6 +79,8 @@ public final class LegacyMetrics {
             net.minecraft.fluid.Fluid fluid = ForgeRegistries.FLUIDS.containsKey(new ResourceLocation(filter))
                     ? ForgeRegistries.FLUIDS.getValue(new ResourceLocation(filter)) : null;
             if (fluid == null) return Metrics.unavailable(Failure.FILTER);
+            if (SAMPLES.get(net, tile.getLevel().getGameTime(), "fluid_backings",
+                    () -> scanTargets(net, 1)) < 0) return Metrics.unavailable(Failure.STRUCTURE);
             FluidStack query = new FluidStack(fluid, 1);
             IFluidStorageChannel channel = appeng.core.Api.instance().storage().getStorageChannel(IFluidStorageChannel.class);
             IAEFluidStack key = channel.createStack(query);
@@ -96,6 +100,7 @@ public final class LegacyMetrics {
             return TickSamples.free(flags.contains(GridFlags.CANNOT_CARRY), flags.contains(GridFlags.DENSE_CAPACITY),
                     ((GridNode)node).usedChannels());
         }, tile -> tile);
+        shared("external_targets", LegacyMetrics::externalTargets);
         shared("wireless_users", LegacyMetrics::wirelessUsers);
         shared("p2p_channels", LegacyMetrics::tunnelChannels);
         shared("channel_peak", LegacyMetrics::peakChannels);
@@ -107,10 +112,9 @@ public final class LegacyMetrics {
             Metrics.register(ID + ":" + key, "minecraft:item/quartz", (tile, filter) -> {
                 IGrid grid = network(tile);
                 if (grid == null) return -1;
-                if (!filter.isEmpty() && (!StockFilter.item(filter)
-                        || !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(filter)))) return Metrics.unavailable(Failure.FILTER);
-                Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
-                if (!filter.isEmpty() && item == null) return Metrics.unavailable(Failure.FILTER);
+                MediumFilter item = filter.isEmpty() ? null : MediumFilter.parse(filter);
+                if (!filter.isEmpty() && (item == null || !appeng.core.Api.instance().registries().cell()
+                        .isCellHandled(new ItemStack(item.item)))) return Metrics.unavailable(Failure.FILTER);
                 return SAMPLES.get(grid, tile.getLevel().getGameTime(), key + "/" + filter,
                         () -> cells(grid, key, item));
             }, LegacyMetrics::network);
@@ -207,6 +211,35 @@ public final class LegacyMetrics {
         return source != null && source.isActive() && source.getGrid() == grid;
     }
 
+    // Identify loaded endpoints by the actual block entity. Wrappers and bus faces can differ.
+    static long externalTargets(IGrid network) {
+        return scanTargets(network, -1);
+    }
+
+    // The upstream stock list is already aggregated. Once two live views of the
+    // same kind share a target, subtracting a guessed amount could also overcredit
+    // maximum or exact goals. Mark that stock unavailable until the alias is gone.
+    private static long scanTargets(IGrid network, int kind) {
+        java.util.Set<TileEntity> targets = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (IGridNode node : network.getNodes()) {
+            if (!node.isActive() || node.getGrid() != network
+                    || (!(node.getMachine() instanceof appeng.parts.misc.StorageBusPart)
+                    && !(node.getMachine() instanceof appeng.fluids.parts.FluidStorageBusPart))) continue;
+            appeng.parts.AEBasePart bus = (appeng.parts.AEBasePart)node.getMachine();
+            if (kind >= 0 && (bus instanceof appeng.fluids.parts.FluidStorageBusPart) != (kind == 1)) continue;
+            TileEntity tile = bus.getTile();
+            if (tile == null || tile.isRemoved() || !(tile.getLevel() instanceof net.minecraft.world.server.ServerWorld)
+                    || bus.getSide().getFacing() == null) continue;
+            net.minecraft.world.server.ServerWorld world = (net.minecraft.world.server.ServerWorld)tile.getLevel();
+            net.minecraft.util.math.BlockPos pos = tile.getBlockPos().relative(bus.getSide().getFacing());
+            net.minecraft.world.chunk.Chunk chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk == null) continue;
+            TileEntity target = chunk.getBlockEntity(pos);
+            if (target != null && !target.isRemoved() && !targets.add(target) && kind >= 0) return -1;
+        }
+        return targets.size();
+    }
+
     private static long count(IGrid grid, java.util.function.Predicate<IGridHost> matches) {
         long total = 0;
         for (IGridNode node : grid.getNodes()) {
@@ -215,8 +248,8 @@ public final class LegacyMetrics {
         return total;
     }
 
-    private static long cells(IGrid grid, String metric, Item item) {
-        CellTotals<Item> totals = new CellTotals<>(item);
+    private static long cells(IGrid grid, String metric, MediumFilter item) {
+        CellTotals<Item> totals = new CellTotals<>(item == null ? null : item.item);
         IStorageChannel<?>[] channels = {
                 appeng.core.Api.instance().storage().getStorageChannel(IItemStorageChannel.class),
                 appeng.core.Api.instance().storage().getStorageChannel(IFluidStorageChannel.class)
@@ -231,7 +264,9 @@ public final class LegacyMetrics {
                     if (inventory instanceof ICellInventoryHandler) {
                         ICellInventoryHandler<?> cell = (ICellInventoryHandler<?>)inventory;
                         if (cell.getCellInv() != null) {
-                            totals.include(cell.getCellInv().getItemStack().getItem(),
+                            ItemStack stack = cell.getCellInv().getItemStack();
+                            if (item != null && !item.matches(stack)) continue;
+                            totals.include(stack.getItem(),
                                     cell.getCellInv().getTotalBytes(), cell.getCellInv().getUsedBytes());
                             continue;
                         }
@@ -244,7 +279,12 @@ public final class LegacyMetrics {
     }
 
     private static IGrid network(TileEntity tile) {
-        if (!(tile instanceof IGridHost)) return null;
+        if (!(tile instanceof IGridHost) || tile.isRemoved()
+                || !(tile.getLevel() instanceof net.minecraft.world.server.ServerWorld)) return null;
+        net.minecraft.util.math.BlockPos pos = tile.getBlockPos();
+        net.minecraft.world.chunk.Chunk chunk = ((net.minecraft.world.server.ServerWorld)tile.getLevel())
+                .getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null || chunk.getBlockEntity(pos) != tile) return Metrics.absent(Failure.NETWORK);
         IGridNode node = ((IGridHost)tile).getGridNode(AEPartLocation.INTERNAL);
         return node == null || !node.isActive() ? Metrics.absent(Failure.NETWORK) : node.getGrid();
     }

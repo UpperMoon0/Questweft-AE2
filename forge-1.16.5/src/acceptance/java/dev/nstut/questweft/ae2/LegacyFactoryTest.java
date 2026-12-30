@@ -159,7 +159,7 @@ public final class LegacyFactoryTest {
     static java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingJob> plan;
     static boolean sent, secondJob;
     static TileEntity isolated;
-    static Task complete, nested, external, externalAccepted, externalManufactured;
+    static Task complete, nested, external, externalAccepted, externalManufactured, startedJob;
     static appeng.tile.misc.InterfaceTileEntity provider;
     static net.minecraft.inventory.IInventory receiver;
 
@@ -193,14 +193,9 @@ public final class LegacyFactoryTest {
         appeng.tile.storage.DriveTileEntity drive =
                 (appeng.tile.storage.DriveTileEntity)
                         block(level, pos.west(), "appliedenergistics2:drive");
-        drive.getInternalInventory()
-                .insertItem(
-                        0,
-                        new ItemStack(
-                                Registry.ITEM.get(
-                                        new ResourceLocation(
-                                                "appliedenergistics2:1k_storage_cell"))),
-                        false);
+        ItemStack tagged = new ItemStack(Registry.ITEM.get(new ResourceLocation("appliedenergistics2:1k_storage_cell")));
+        tagged.getOrCreateTag().putInt("tier", 1);
+        check(drive.getInternalInventory().insertItem(0, tagged, false).isEmpty(), "Tagged cell");
         provider =
                 (appeng.tile.misc.InterfaceTileEntity)
                         block(level, pos.east(), "appliedenergistics2:interface");
@@ -230,7 +225,16 @@ public final class LegacyFactoryTest {
         complete = task("questweft_ae2:completed_job", "stick");
         nested = task("questweft_ae2:completed_job", "oak_planks");
         external = task("questweft_ae2:completed_job", "glass");
-        externalAccepted = task("questweft_ae2:accepted_output", "glass");
+        Quest partial = new Quest(chapter);
+        partial.id = file.newID();
+        partial.onCreated();
+        externalAccepted = task(partial, "questweft_ae2:accepted_output", "glass", 128);
+        Quest afterStart = new Quest(chapter);
+        afterStart.id = file.newID();
+        afterStart.dependencies.add(partial);
+        afterStart.dependencyRequirement = DependencyRequirement.ALL_STARTED;
+        afterStart.onCreated();
+        startedJob = task(afterStart, "questweft_ae2:completed_job", "glass", 1);
         externalManufactured = task("questweft_ae2:assembly", "glass");
     }
 
@@ -353,10 +357,10 @@ public final class LegacyFactoryTest {
                     new ItemStack[]{new ItemStack(Items.GLASS), ItemStack.EMPTY, ItemStack.EMPTY});
             check(provider.getInventoryByName("patterns").insertItem(2, pattern, false).isEmpty(), "External pattern");
             check(cpu.getProxy().getStorage().getInventory(channel).injectItems(
-                    channel.createStack(new ItemStack(Items.SAND, 2)), execute, source)==null, "Sand supply");
+                    channel.createStack(new ItemStack(Items.SAND, 3)), execute, source)==null, "Sand supply");
             plan = null;
         }
-        if (tick == 480 || tick == 560) {
+        if (tick == 480 || tick == 560 || tick == 640) {
             check(!cluster.isBusy(), "CPU still busy");
             plan = service.beginCraftingJob(level, cpu.getProxy().getGrid(), source,
                     channel.createStack(new ItemStack(Items.GLASS)), null);
@@ -365,28 +369,86 @@ public final class LegacyFactoryTest {
                     && service.submitJob(plan.get(), new Requester(), cluster, true, source) != null, "External submit");
             plan = null;
         }
-        if (tick == 540 || tick == 620) {
+        if (tick == 540 || tick == 620 || tick == 700) {
             ItemStack input = receiver.getItem(0);
-            check(cluster.isBusy() && input.getItem()==Items.SAND && input.getCount()==(tick==540 ? 1 : 2),
+            check(cluster.isBusy() && input.getItem()==Items.SAND && input.getCount()==(tick-460)/80,
                     "No dispatched sand " + input);
-            check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Premature glass");
+            int previous = tick == 700 ? 1 : 0;
+            check(team.getProgress(external)==previous && team.getProgress(externalAccepted)==previous, "Premature glass");
+            check(team.canStartTasks(startedJob.quest) == (previous > 0), "Incorrect STARTED gate");
             if (tick == 540) {
                 cluster.cancel();
                 check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Cancellation credit");
                 System.out.println("AE_EXTERNAL dispatched=1 cancelled=true jobs=0 delivery=0");
             } else {
                 cluster.injectItems(channel.createStack(new ItemStack(Items.GLASS)), appeng.api.config.Actionable.SIMULATE, source);
-                check(team.getProgress(external)==0 && team.getProgress(externalAccepted)==0, "Simulated credit");
+                check(team.getProgress(external)==previous && team.getProgress(externalAccepted)==previous, "Simulated credit");
                 check(cluster.injectItems(channel.createStack(new ItemStack(Items.GLASS)), execute, source)==null,
                         "Manual supply refused");
                 cluster.injectItems(channel.createStack(new ItemStack(Items.GLASS)), execute, source);
-                check(team.getProgress(external)==1 && team.getProgress(externalAccepted)==1
+                check(team.getProgress(external)==previous+1 && team.getProgress(externalAccepted)==previous+1
                         && team.getProgress(externalManufactured)==0 && ae.getProgress(externalManufactured)==0
                         && ae.getProgress(external)==0 && ae.getProgress(externalAccepted)==0, "Manual glass attribution");
-                System.out.println("AE_EXTERNAL dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0");
+                check(team.canStartTasks(startedJob.quest) && !team.isCompleted(externalAccepted)
+                        && team.getProgress(startedJob)==previous && ae.getProgress(startedJob)==0, "STARTED leakage");
+                System.out.println("AE_STARTED prerequisite=" + team.getProgress(externalAccepted)
+                        + "/128 dependent=" + team.getProgress(startedJob) + " parallel=" + team.getProgress(external));
+                if (tick == 620) System.out.println("AE_EXTERNAL dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0");
             }
         }
     }
+
+    private static BlockPos sharedTarget;
+
+    // Both dedicated fixtures address the same barrel from different pairs of faces.
+    static void externalTargets(ServerWorld level) throws Exception {
+        if (tick == 1) {
+            sharedTarget = level.getSharedSpawnPos().above(24).east(5);
+            block(level, sharedTarget, "minecraft:barrel");
+            extPower = block(level, sharedTarget.above(), "appliedenergistics2:creative_energy_cell");
+            appeng.api.definitions.IParts parts = appeng.core.Api.instance().definitions().parts();
+            for (Direction side : new Direction[]{Direction.WEST, Direction.EAST}) {
+                BlockPos pos = sharedTarget.relative(side);
+                block(level, pos.above(), "appliedenergistics2:creative_energy_cell");
+                appeng.api.parts.IPartHost host = (appeng.api.parts.IPartHost)block(level,pos,"appliedenergistics2:cable_bus");
+                host.addPart(parts.cableGlass().stack(appeng.api.util.AEColor.TRANSPARENT,1),
+                        appeng.api.util.AEPartLocation.INTERNAL, null, net.minecraft.util.Hand.MAIN_HAND);
+                host.addPart(parts.storageBus().stack(1),appeng.api.util.AEPartLocation.fromFacing(side.getOpposite()),
+                        null,net.minecraft.util.Hand.MAIN_HAND);
+            }
+        }
+        if (tick == 250) level.removeBlock(sharedTarget.above(),false);
+        if (tick == 320) block(level,sharedTarget.above(),"appliedenergistics2:creative_energy_cell");
+        if (tick == 305 || tick == 390) {
+            ResourceLocation online = new ResourceLocation("questweft_ae2:online");
+            Object left = Metrics.identity(online, level.getBlockEntity(sharedTarget.west().above()));
+            Object right = Metrics.identity(online, level.getBlockEntity(sharedTarget.east().above()));
+            check(left != null && right != null && (left == right) == (tick == 390), "Grid topology");
+            check(Metrics.identity(online,extPower)==null, "Old endpoint resolved replacement");
+            System.out.println("AE_TOPOLOGY tick="+tick+" joined="+(left==right)+" detached=unavailable");
+        }
+        if (tick == 140) level.removeBlock(sharedTarget, false);
+        if (tick == 180) block(level, sharedTarget, "minecraft:barrel");
+        if (tick == 100 || tick == 160 || tick == 210) {
+            appeng.api.networking.IGrid grid = ((appeng.api.networking.IGridHost)extPower)
+                    .getGridNode(appeng.api.util.AEPartLocation.INTERNAL).getGrid();
+            int buses = 0;
+            for (appeng.api.networking.IGridNode node : grid.getNodes())
+                if (node.isActive() && node.getMachine() instanceof appeng.parts.misc.StorageBusPart) buses++;
+            long targets = LegacyMetrics.externalTargets(grid);
+            System.out.println("AE_TARGETS tick="+tick+" buses="+buses+" targets="+targets);
+            if (tick == 100 || tick == 210) {
+                java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+                field.setAccessible(true);
+                Metrics.Probe stock = (Metrics.Probe)field.get(TaskType.createTask(quest,"questweft_ae2:item_stock"));
+                Metrics.Result<Long> result = Metrics.inspect(() -> stock.read(extPower,"minecraft:diamond"));
+                check(result.value() < 0 && result.reason() == Metrics.Failure.STRUCTURE, "Aliased stock reading");
+                System.out.println("AE_AMBIGUOUS tick="+tick+" item_stock=unavailable");
+            }
+            check(buses == 2 && targets == (tick == 160 ? 0 : 1), "AE alias");
+        }
+    }
+    static TileEntity extPower;
 
     public static void run(ServerWorld level) throws Exception {
         if (++tick == 1) {
@@ -411,6 +473,8 @@ public final class LegacyFactoryTest {
             placeAeFaces(level, pos.above(3).south());
             file.refreshIDMap();
         }
+        if (Boolean.getBoolean("questweft.verifyExample")) externalTargets(level);
+        if (tick == 90) checkCells();
         checkAeFaces();
         if (tick == 220) {
             BlockPos junction = faces.getTile().getBlockPos();
@@ -442,7 +506,7 @@ public final class LegacyFactoryTest {
         }
         process(level);
         processExternal(level);
-        if (tick == 640) {
+        if (tick == 720) {
             check(ae.getProgress(assembly) == 1 && ae.getProgress(pushed) == 1, "AE counts");
             check(
                     team.getProgress(assembly) == 0 && team.getProgress(pushed) == 0,
@@ -490,6 +554,24 @@ public final class LegacyFactoryTest {
                         block(level, junction.below(), "minecraft:barrel");
         ((net.minecraftforge.items.IItemHandlerModifiable) outlet.getInventoryByName("config"))
                 .setStackInSlot(0, new ItemStack(Items.DIAMOND));
+    }
+
+    static void checkCells() throws Exception {
+        java.lang.reflect.Field field = Class.forName("dev.nstut.questweft.MeasurementTask").getDeclaredField("probe");
+        field.setAccessible(true);
+        String id = "appliedenergistics2:1k_storage_cell";
+        for (String metric : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"}) {
+            Metrics.Probe probe = (Metrics.Probe)field.get(TaskType.createTask(quest,"questweft_ae2:"+metric));
+            for (String invalid : new String[]{"minecraft:stone","questweft:missing","BAD:ITEM",id+"{tier:"}) {
+                Metrics.Result<Long> result = Metrics.inspect(() -> probe.read(cpu, invalid));
+                check(result.value() < 0 && result.reason()==Metrics.Failure.FILTER, "Cell filter " + invalid);
+            }
+            if (metric.equals("cells")) {
+                check(probe.read(cpu,id)==1 && probe.read(cpu,id+"{tier:1}")==1 && probe.read(cpu,id+"{tier:2}")==0,
+                        "Cell NBT");
+            }
+        }
+        System.out.println("AE_CELLS matched=1 mismatched=0 invalid=16");
     }
 
     static void checkAeFaces() throws Exception {

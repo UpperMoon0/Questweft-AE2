@@ -13,7 +13,7 @@ final class ProviderRules {
         EditorRules.flag("questweft_ae2:controller");
         for (String metric : new String[]{"online", "controller", "channels", "local_channels", "devices",
                 "cpu_count", "cpu_bytes", "coprocessors", "jobs", "power", "power_capacity", "consumption",
-                "wireless", "imported_fluids", "exported_fluids", "p2p_channels", "channel_peak", "wireless_users", "importers", "exporters", "imported_items", "exported_items", "p2p"})
+                "wireless", "imported_fluids", "exported_fluids", "p2p_channels", "channel_peak", "wireless_users", "external_targets", "importers", "exporters", "imported_items", "exported_items", "p2p"})
             EditorRules.noFilter("questweft_ae2:" + metric);
         for (String metric : new String[]{"item_stock", "patterns"})
             EditorRules.register("questweft_ae2:" + metric, EditorRules.Kind.ITEM, false, false,

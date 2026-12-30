@@ -32,6 +32,16 @@ Link a powered endpoint. Network readings count active devices. Shared readings 
 - `cells`, `cell_capacity`, `cell_used` and `cell_percent` aggregate active drives. Installed cells count item and fluid handlers. Capacity and usage use byte counters from supported cell inventories. Percentages round down and require positive capacity.
 - `patterns` requires an output item ID, such as `minecraft:stick`. It queries crafting patterns for the default item variant.
 
+## External storage
+
+Use `external_targets` to count distinct loaded block entities facing active storage buses. Two faces against one barrel count once. A missing block entity contributes zero. An endpoint can expose several inventories, and separate blocks can hide a shared remote store. This metric counts endpoints, so it cannot establish unique contents across remote inventories or across mods.
+
+When two active storage buses expose the same loaded block entity for the same resource type, the corresponding stock objective reports an unavailable reading. The upstream cache has already combined the two views. Remove the redundant connection and wait for the network to refresh before checking stock again.
+
+## Restricting cell objectives
+
+Leave the filter empty for all cells, select an installed cell item or type the ID followed by an NBT subset. For example, `appliedenergistics2:1k_storage_cell{tier:1}` requires a cell with an integer tag named `tier` set to one. This is an example custom tag. An ordinary untagged cell will not match it. A noncell, missing item, invalid SNBT or filter longer than 512 characters makes the reading unavailable.
+
 ## Assembler craft
 
 Link a molecular assembler. Select `assembly` and set the output to `minecraft:stick`. One successful encoded recipe counts once even when it produces four items. The optional input matches the first occupied slot. The recipe matches the encoded recipe ID. Output retries do not count. Standalone patterns also qualify. Job delivery is a separate event.

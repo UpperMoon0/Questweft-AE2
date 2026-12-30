@@ -41,3 +41,22 @@ assert re.findall(r'AE_EXTERNAL (.*)', events) == [
     'dispatched=1 cancelled=true jobs=0 delivery=0',
     'dispatched=2 manual=1 replay=0 jobs=1 delivery=1 assembly=0 other=0']
 print('PASS processing pattern cancellation, simulation, manual supply and replay')
+
+wireless = (proof / 'wireless/events.txt').read_text()
+assert 'Connected to a modded server' in wireless and 'WeftA joined the game' in wireless
+assert re.findall(r'WIRELESS ae2 tick=\d+ player=7bbdb0b1-1967-335b-be5d-3c1a10fe3328 menu=(\w+) active=(\d+) other=(\d+)',wireless) == [
+    ('PlayerContainer','0','0'), ('WirelessTermContainer','1','0'), ('WirelessTermContainer','1','0'), ('PlayerContainer','0','0')]
+assert 'WIRELESS ae2 PASS' in wireless and 'Saved the game' in wireless and 'Stopping server' in wireless
+print('PASS live WirelessTermContainer and control network')
+
+assert re.findall(r'AE_TARGETS tick=(\d+) buses=2 targets=(\d+)', events) == [
+    ('100', '1'), ('160', '0'), ('210', '1')]
+assert re.findall(r'AE_AMBIGUOUS tick=(\d+) item_stock=unavailable', events) == ['100', '210']
+print('PASS shared barrel, removal and replacement')
+
+assert 'AE_CELLS matched=1 mismatched=0 invalid=16' in events
+assert re.findall(r'AE_TOPOLOGY (.*)', events) == [
+    'tick=305 joined=false detached=unavailable', 'tick=390 joined=true detached=unavailable']
+assert re.findall(r'AE_STARTED (.*)', events) == [
+    'prerequisite=1/128 dependent=0 parallel=1', 'prerequisite=2/128 dependent=1 parallel=2']
+print('PASS cell validation, grid split and partial prerequisite')

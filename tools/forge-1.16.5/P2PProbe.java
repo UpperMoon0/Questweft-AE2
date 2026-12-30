@@ -70,6 +70,7 @@ public final class P2PProbe {
     }
 
     @SubscribeEvent public static void tick(TickEvent.WorldTickEvent event) throws Exception {
+        if (Boolean.getBoolean("questweft.wireless")) return;
         if (!(event.world instanceof ServerWorld) || event.phase != TickEvent.Phase.END
                 || event.world.dimension() != World.OVERWORLD) return;
         ServerWorld world = (ServerWorld)event.world;
