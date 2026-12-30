@@ -19,7 +19,7 @@ Use an active grid endpoint for these unfiltered readings.
 JDK 21, NeoForge 21.1.240, AE2 19.2.20, GuideME 21.1.1. From the repository root, set
 `-PquestweftMaven` to a local repository containing the matching core and run
 `bash gradlew --offline --max-workers=1 -Pacceptance :neoforge-1.21.1:runGameTestServer`.
-All three required tests passed on a disposable server. The powered CPU dispatched iron
+All four required tests passed on a disposable server. The powered CPU dispatched iron
 to a barrel for three encoded processing patterns. The fixture manually returned
 products to the CPU with a controlled ICraftingRequester. It observed three
 completions and 0/1 emerald, 1/2 gold ingots and 1000/1000 mB water delivered.
@@ -36,3 +36,17 @@ item counters. A separate powered pair of ME P2P tunnels carried one channel to
 a drive. The transport grid counted one linked output and one channel, while
 the carried grid counted neither. This run did not exercise connected wireless
 clients or a crash midway through a requester callback.
+
+During the active multistage order the fixture replaced the molecular assembler
+after restoring the CPU snapshot and before the next work tick. The order
+finished once. A separate processing order dispatched its ingredient and waited
+for an external return. Replacing the CPU at that point left the new CPU idle.
+It refused the orphan return and both teams stayed at zero for that job.
+
+Two separately powered drives started with 11 and 17 diamonds. Connecting the
+grids yielded a common identity and 28 available diamonds. Removing the bridge
+restored two identities and the original counts. Reconnecting restored 28.
+Replacing the second drive left 11 diamonds and the detached entity no longer
+resolved to a grid. This exercises native ME cells. External storage through
+multiple mods, chunk eviction and arbitrary cell component filters remain outside
+this test.

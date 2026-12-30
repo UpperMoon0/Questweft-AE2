@@ -62,6 +62,7 @@ public final class AssemblyGameTest {
     public static List<TestFunction> tests() {
         return List.of(new TestFunction("assembly", "pushed_pattern", "questweft_ae2:empty",
                 240, 0, true, AssemblyGameTest::verify),
+                new TestFunction("assembly", "topology", "questweft_ae2:empty", 340, 0, true, AssemblyGameTest::topology),
                 new TestFunction("assembly", "tunnel", "questweft_ae2:empty", 240, 0, true, AssemblyGameTest::tunnel),
                 new TestFunction("assembly", "cpu_completion", "questweft_ae2:empty", 600, 0, true, AssemblyGameTest::cpu));
     }
@@ -157,6 +158,65 @@ public final class AssemblyGameTest {
         return task;
     }
 
+    private static void topology(GameTestHelper test) {
+        var bridge = new BlockPos(1, 2, 1);
+        var level = test.getLevel();
+        var left = bridge.west();
+        var right = bridge.east();
+        var online = ResourceLocation.parse("questweft_ae2:online");
+        var key = AEItemKey.of(Items.DIAMOND);
+        var source = new BaseActionSource();
+        class Probe {
+            DriveBlockEntity drive(BlockPos position) {
+                return (DriveBlockEntity)level.getBlockEntity(test.absolutePos(position));
+            }
+            appeng.api.networking.IGrid grid(BlockPos position) {
+                var id = dev.nstut.questweft.api.Metrics.identity(online, drive(position));
+                test.assertTrue(id != null, "Inactive drive " + position);
+                return (appeng.api.networking.IGrid)id;
+            }
+            long stock(BlockPos position) {
+                return grid(position).getStorageService().getInventory().extract(key, 100, Actionable.SIMULATE, source);
+            }
+        }
+        var probe = new Probe();
+        for (var pos : List.of(left, right)) {
+            test.setBlock(pos.below(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+            test.setBlock(pos, AEBlocks.DRIVE.block());
+            probe.drive(pos).getInternalInventory().addItems(AEItems.ITEM_CELL_1K.stack());
+        }
+        test.runAfterDelay(60, () -> {
+            test.assertTrue(probe.grid(left) != probe.grid(right), "Initial grids not separate");
+            for (var pos : List.of(left, right)) {
+                int amount = pos.equals(left) ? 11 : 17;
+                var inventory = probe.grid(pos).getStorageService().getInventory();
+                test.assertTrue(inventory.insert(key, amount, Actionable.MODULATE, source) == amount, "Cell refused stock");
+            }
+            test.setBlock(bridge, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        });
+        test.runAfterDelay(120, () -> {
+            test.assertTrue(probe.grid(left) == probe.grid(right) && probe.stock(left) == 28, "Merge inventory");
+            test.setBlock(bridge, Blocks.AIR);
+        });
+        test.runAfterDelay(180, () -> {
+            test.assertTrue(probe.grid(left) != probe.grid(right) && probe.stock(left) == 11 && probe.stock(right) == 17,
+                    "Split inventory");
+            test.setBlock(bridge, AEBlocks.CREATIVE_ENERGY_CELL.block());
+        });
+        test.runAfterDelay(240, () -> {
+            test.assertTrue(probe.grid(left) == probe.grid(right) && probe.stock(right) == 28, "Rejoin inventory");
+            var removed = probe.drive(right);
+            test.setBlock(right, Blocks.AIR);
+            test.setBlock(right, AEBlocks.DRIVE.block());
+            test.runAfterDelay(60, () -> {
+                test.assertTrue(dev.nstut.questweft.api.Metrics.identity(online, removed) == null
+                        && probe.grid(left) == probe.grid(right) && probe.stock(left) == 11, "Detached drive still counted");
+                System.out.println("AE2 independent drives 11 + 17, merge 28, split, rejoin and replacement 11 passed");
+                test.succeed();
+            });
+        });
+    }
+
     private static void tunnel(GameTestHelper test) {
         var center = new BlockPos(1, 2, 1);
         test.setBlock(center.north(), AEBlocks.CREATIVE_ENERGY_CELL.block());
@@ -225,8 +285,8 @@ public final class AssemblyGameTest {
         test.setBlock(externalPos, Blocks.BARREL);
         var receiver = (net.minecraft.world.Container)level.getBlockEntity(test.absolutePos(externalPos));
         AEKey[] products = {AEItemKey.of(Items.EMERALD), AEItemKey.of(Items.GOLD_INGOT),
-                AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER)};
-        long[] sizes = {1, 2, 1000};
+                AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER), AEItemKey.of(Items.DIAMOND)};
+        long[] sizes = {1, 2, 1000, 1};
         for (int i = 0; i < products.length; i++) {
             provider.getLogic().getPatternInv().addItems(PatternDetailsHelper.encodeProcessingPattern(
                     List.of(new appeng.api.stacks.GenericStack(AEItemKey.of(Items.IRON_INGOT), 1)),
@@ -255,7 +315,8 @@ public final class AssemblyGameTest {
         var accepted = order(test, quest, 53209, "delivered_item", "minecraft:gold_ingot");
         var refused = order(test, quest, 53210, "delivered_item", "minecraft:emerald");
         var fluid = order(test, quest, 53211, "delivered_fluid", "minecraft:water");
-        var checks = List.of(rejected, partial, water, accepted, refused, fluid);
+        var interrupted = order(test, quest, 53220, "completed_job", "minecraft:diamond");
+        var checks = List.of(rejected, partial, water, accepted, refused, fluid, interrupted);
         var chapter = new Chapter(53212, file, file.getDefaultChapterGroup());
         chapter.onCreated();
         var gate = new Quest(53213, chapter);
@@ -290,11 +351,31 @@ public final class AssemblyGameTest {
         test.onEachTick(new Runnable() {
             boolean submitted;
             int stage = -1;
+            int replaced;
             boolean pending;
             int age;
             java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan> future;
             @Override public void run() {
                 if (++age < 100) return;
+                if (replaced != 0) {
+                    if (age - replaced < 100) return;
+                    var replacement = (CraftingBlockEntity)level.getBlockEntity(test.absolutePos(center.north()));
+                    var fresh = replacement.getCluster();
+                    test.assertTrue(cpu.isRemoved() && replacement != cpu && fresh != null && fresh.isActive()
+                            && !fresh.isBusy(), "Replacement CPU inherited the job");
+                    test.assertTrue(fresh.craftingLogic.insert(products[3], 1, Actionable.MODULATE) == 0
+                            && team.getProgress(interrupted) == 0 && other.getProgress(interrupted) == 0,
+                            "Orphan return counted");
+                    System.out.println("AE2 assembler replaced during active order and CPU replaced awaiting external return");
+                    for (var check : checks) check.deleteSelf();
+                    chapter.deleteSelf();
+                    task.deleteSelf();
+                    intermediate.deleteSelf();
+                    bind(level.getServer(), team.getTeamId(), null);
+                    com.mojang.logging.LogUtils.getLogger().info("Questweft AE2 multistage CPU completion passed");
+                    test.succeed();
+                    return;
+                }
                 var cluster = cpu.getCluster();
                 test.assertTrue(cluster != null && cluster.isActive(), "CPU offline");
                 var grid = cluster.getGrid();
@@ -386,7 +467,7 @@ public final class AssemblyGameTest {
                     test.assertTrue(!plan.simulation(), "Missing external pattern");
                     requester.limit = stage == 0 ? 0 : stage == 1 ? 1 : 1000;
                     requester.calls = 0;
-                    var request = service.submitJob(plan, requester, cluster, true, source);
+                    var request = service.submitJob(plan, stage == 3 ? null : requester, cluster, true, source);
                     test.assertTrue(request.successful(), "Request failed " + request.errorCode());
                     requester.link = request.link();
                     submitted = true;
@@ -403,6 +484,9 @@ public final class AssemblyGameTest {
                     var snapshot = new CompoundTag();
                     cluster.craftingLogic.writeToNBT(snapshot, level.registryAccess());
                     cluster.craftingLogic.readFromNBT(snapshot, level.registryAccess());
+                    test.assertTrue(cluster.isBusy(), "Inactive order before assembler replacement");
+                    test.setBlock(center.east(2), Blocks.AIR);
+                    test.setBlock(center.east(2), AEBlocks.MOLECULAR_ASSEMBLER.block());
                     submitted = true;
                     return;
                 }
@@ -429,6 +513,13 @@ public final class AssemblyGameTest {
                 if (cluster.craftingLogic.getWaitingFor(key) == 0) return;
                 test.assertTrue(receiver.getItem(0).is(Items.IRON_INGOT), "External input not dispatched");
                 receiver.clearContent();
+                if (stage == 3) {
+                    test.assertTrue(cluster.isBusy(), "Inactive order before CPU removal");
+                    test.setBlock(center.north(), Blocks.AIR);
+                    test.setBlock(center.north(), AEBlocks.CRAFTING_STORAGE_1K.block());
+                    replaced = age;
+                    return;
+                }
                 long offered = stage == 0 ? 0 : stage == 1 ? 1 : 1000;
                 test.assertTrue(cluster.craftingLogic.insert(key, amount, Actionable.SIMULATE) == offered
                         && requester.calls == 0 && team.getProgress(checks.get(stage)) == 0, "Simulation mutated order");
@@ -451,18 +542,9 @@ public final class AssemblyGameTest {
                 test.assertTrue(team.getProgress(refused) == 0 && team.getProgress(accepted) == (stage > 0 ? 1 : 0)
                         && team.getProgress(fluid) == (stage > 1 ? 1000 : 0), "Requester quantities");
                 for (var check : checks) test.assertTrue(other.getProgress(check) == 0, "Other team credited");
-                if (++stage < 3) {
-                    pending = true;
-                    return;
-                }
-                System.out.println("AE2 external manual returns 3 jobs; requester accepted 0/1, 1/2, 1000/1000 mB");
-                for (var check : checks) check.deleteSelf();
-                chapter.deleteSelf();
-                task.deleteSelf();
-                intermediate.deleteSelf();
-                bind(level.getServer(), team.getTeamId(), null);
-                com.mojang.logging.LogUtils.getLogger().info("Questweft AE2 multistage CPU completion passed");
-                test.succeed();
+                if (++stage == 3)
+                    System.out.println("AE2 external manual returns 3 jobs; requester accepted 0/1, 1/2, 1000/1000 mB");
+                pending = true;
             }
         });
     }
