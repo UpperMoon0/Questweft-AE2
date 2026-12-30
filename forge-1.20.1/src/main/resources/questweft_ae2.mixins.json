@@ -6,6 +6,8 @@
   "mixins": [
     "AssemblerCompletion",
     "RecipeAccess",
+    "WirelessSession",
+    "JobAmount",
     "BusImport",
     "BusExport",
     "CpuJobCompletion"

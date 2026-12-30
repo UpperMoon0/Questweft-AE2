@@ -33,4 +33,39 @@ public class CpuContractTest {
         assertTrue(cancellation > 0);
     }
 
+    @Test void onlyFinalOutputIsOfferedToRequesterAndAcceptanceIsReturnedVerbatim() throws Exception {
+        ClassNode cpu = read(OWNER);
+        MethodNode insert = cpu.methods.stream().filter(m -> m.name.equals("insert")).findFirst().orElseThrow();
+        boolean matchedFinal = false;
+        int offers = 0;
+        for (var instruction : insert.instructions) {
+            if (instruction instanceof FieldInsnNode field && field.name.equals("finalOutput")) matchedFinal = true;
+            if (instruction instanceof MethodInsnNode call && call.owner.equals("appeng/crafting/CraftingLink")
+                    && call.name.equals("insert")) {
+                assertTrue(matchedFinal);
+                assertEquals("(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;)J", call.desc);
+                offers++;
+            }
+        }
+        assertEquals(1, offers);
+        var link = read("appeng/crafting/CraftingLink");
+        var route = link.methods.stream().filter(m -> m.name.equals("insert")).findFirst().orElseThrow();
+        int requests = 0;
+        for (var instruction : route.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.name.equals("insertCraftedItems")) {
+                assertEquals(org.objectweb.asm.Opcodes.LRETURN, call.getNext().getOpcode());
+                requests++;
+            }
+        }
+        assertEquals(1, requests);
+    }
+
+    private ClassNode read(String owner) throws Exception {
+        var node = new ClassNode();
+        try (var stream = getClass().getResourceAsStream("/" + owner + ".class")) {
+            assertNotNull(stream);
+            new ClassReader(stream).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        return node;
+    }
 }

@@ -41,6 +41,22 @@ public final class QuestweftAE2 {
             Processing.register("questweft_ae2:assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:requested_assembly", "minecraft:item/quartz");
             Processing.register("questweft_ae2:completed_job", "minecraft:item/redstone");
+            Processing.registerUnits("questweft_ae2:delivered_items", "minecraft:item/chest");
+            Processing.registerUnits("questweft_ae2:assembled_items", "minecraft:item/quartz");
+            Processing.registerFluidJobs("questweft_ae2:fluid_jobs", "minecraft:item/water_bucket");
+            Processing.registerFluid("questweft_ae2:delivered_fluid", "minecraft:item/water_bucket");
+            Processing.registerFluid("questweft_ae2:completed_fluid", "minecraft:item/water_bucket");
+            grid("imported_fluid", "water_bucket", g -> BusTraffic.read(g, ImportBusPart.class, true));
+            grid("exported_fluid", "water_bucket", g -> BusTraffic.read(g, ExportBusPart.class, true));
+            grid("wireless_clients", "ender_pearl", QuestweftAE2::wireless);
+            grid("external_targets", "chest", QuestweftAE2::externalTargets);
+            grid("p2p_channels", "ender_eye", g -> tunnels(g, true));
+            grid("adhoc_free", "string", g -> {
+                var path = g.getPathingService();
+                if (path.getControllerState() != ControllerState.NO_CONTROLLER) return -1;
+                var mode = path.getChannelMode();
+                return Channels.free(mode, mode.getAdHocNetworkChannels(), path.getUsedChannels());
+            });
             grid("online", "redstone", g -> 1);
             grid("controller", "comparator", g ->
                     g.getPathingService().getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
@@ -74,28 +90,64 @@ public final class QuestweftAE2 {
             grid("exporters", "hopper", g -> g.getActiveMachines(ExportBusPart.class).size());
             grid("imported_items", "hopper", g -> BusTraffic.read(g, ImportBusPart.class));
             grid("exported_items", "hopper", g -> BusTraffic.read(g, ExportBusPart.class));
-            grid("p2p", "ender_eye", g -> {
-                long linked = 0;
-                for (var n : g.getNodes()) {
-                    if (n.isActive() && n.getOwner() instanceof P2PTunnelPart<?> part && part.isOutput()) {
-                        var input = part.getInput();
-                        if (input != null && input.isActive()) linked++;
-                    }
-                }
-                return linked;
-            });
+            grid("p2p", "ender_eye", g -> tunnels(g, false));
             for (var key : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
                 Metrics.register("questweft_ae2:" + key, "minecraft:item/amethyst_shard", (target, filter) -> {
                     var node = resolve(target);
                     if (node == null) return -1;
-                    var id = filter.isEmpty() ? null : ResourceLocation.tryParse(filter);
-                    var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-                    if (!filter.isEmpty() && (item == null || item == net.minecraft.world.item.Items.AIR)) return Metrics.unavailable(Failure.FILTER);
+                    var item = MediumFilter.parse(filter);
+                    if (!filter.isEmpty() && item == null) return Metrics.unavailable(Failure.FILTER);
                     var grid = node.getGrid();
                     return samples.get(grid, node.getLevel().getGameTime(), key + "/" + filter,
                             () -> cells(grid, key, item));
                 }, QuestweftAE2::networkIdentity);
         });
+    }
+
+    private static long wireless(IGrid grid) {
+        long count = 0;
+        for (var player : grid.getPivot().getLevel().getServer().getPlayerList().getPlayers()) {
+            if (!(player.containerMenu instanceof appeng.menu.AEBaseMenu menu)
+                    || !(menu.getTarget() instanceof dev.nstut.questweft.ae2.mixin.WirelessSession session)) continue;
+            var point = session.questweft$accessPoint();
+            var node = point == null ? null : point.getActionableNode();
+            if (node != null && node.isActive() && node.getGrid() == grid) count++;
+        }
+        return count;
+    }
+
+    static long externalTargets(IGrid grid) {
+        var targets = new java.util.HashSet<net.minecraft.core.GlobalPos>();
+        for (var bus : grid.getActiveMachines(appeng.parts.storagebus.StorageBusPart.class)) {
+            var level = bus.getGridNode().getLevel();
+            var pos = bus.getBlockEntity().getBlockPos().relative(bus.getSide());
+            var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk != null && chunk.getBlockEntity(pos) != null)
+                targets.add(net.minecraft.core.GlobalPos.of(level.dimension(), pos));
+        }
+        return targets.size();
+    }
+
+    // An ME output owns both its ordinary node and an external node on the carried grid.
+    // Charge the link and its utilization to the tunnel network only.
+    static long tunnels(IGrid grid, boolean channels) {
+        long total = 0;
+        for (var node : grid.getNodes()) {
+            if (!(node.getOwner() instanceof P2PTunnelPart<?> tunnel)
+                    || tunnel.getGridNode() != node || !node.isActive() || !tunnel.isOutput()) continue;
+            var input = tunnel.getInput();
+            if (input == null || !input.isActive()) continue;
+            if (!channels) {
+                total++;
+            } else if (tunnel instanceof appeng.parts.p2p.MEP2PTunnelPart me) {
+                var carried = me.getExternalFacingNode();
+                if (carried == null || !carried.isActive()) continue;
+                long used = Channels.used(carried.getGrid().getPathingService().getChannelMode(), carried.getUsedChannels());
+                if (used < 0) return -1;
+                total += used;
+            }
+        }
+        return total;
     }
 
     private static IGridNode resolve(BlockEntity target) {
@@ -114,10 +166,11 @@ public final class QuestweftAE2 {
         return result.isActive() ? result : Metrics.absent(Failure.NETWORK);
     }
 
-    private static long cells(IGrid grid, String key, net.minecraft.world.item.Item item) {
-        var totals = new CellTotals<>(item);
+    static long cells(IGrid grid, String key, MediumFilter filter) {
+        var totals = new CellTotals<>(filter == null ? null : filter.item());
         for (var drive : grid.getActiveMachines(DriveBlockEntity.class)) {
             for (int i = 0; i < drive.getCellCount(); i++) {
+                if (filter != null && !filter.matches(drive.getInternalInventory().getStackInSlot(i))) continue;
                 var cell = drive.getOriginalCellInventory(i);
                 if (cell == null) continue;
                 if (cell instanceof BasicCellInventory basic) {

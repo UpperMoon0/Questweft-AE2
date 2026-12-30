@@ -74,6 +74,13 @@ public final class AssemblyGameTest {
                 recipe.assemble(grid, level.registryAccess()), false, false);
     }
 
+    private static appeng.api.parts.IPartHost cable(GameTestHelper test, BlockPos pos) {
+        var host = appeng.api.parts.PartHelper.getOrPlacePartHost(test.getLevel(), test.absolutePos(pos), true, null);
+        test.assertTrue(host != null && host.addPart(AEParts.GLASS_CABLE.item(appeng.api.util.AEColor.TRANSPARENT),
+                null, null) != null, "Cable placement");
+        return host;
+    }
+
     private static void cpu(GameTestHelper test) {
         var rule = EditorRules.forMetric(ResourceLocation.parse("questweft_ae2:item_stock"));
         test.assertTrue(rule.problem("minecraft:iron_ingot").isEmpty(), "Valid item target rejected");
@@ -101,9 +108,13 @@ public final class AssemblyGameTest {
         var diamond = AEItemKey.of(Items.DIAMOND);
         output.getConfig().setStack(0, new appeng.api.stacks.GenericStack(diamond, 1));
         var cpu = (CraftingBlockEntity)level.getBlockEntity(test.absolutePos(center.north()));
+        var assembler = level.getBlockEntity(test.absolutePos(center.east(2)));
         var drive = (DriveBlockEntity)level.getBlockEntity(test.absolutePos(center.west()));
         var provider = (PatternProviderBlockEntity)level.getBlockEntity(test.absolutePos(center.east()));
-        drive.getInternalInventory().addItems(AEItems.ITEM_CELL_1K.stack());
+        var installed = AEItems.ITEM_CELL_1K.stack();
+        installed.getOrCreateTag().putBoolean("Factory", true);
+        drive.getInternalInventory().addItems(installed);
+        drive.getInternalInventory().addItems(AEItems.FLUID_CELL_1K.stack());
         provider.getLogic().getPatternInv().addItems(pattern(test, 1, Items.OAK_LOG));
         provider.getLogic().getPatternInv().addItems(pattern(test, 2, Items.OAK_PLANKS));
 
@@ -113,6 +124,10 @@ public final class AssemblyGameTest {
         provider.getLogic().getPatternInv().addItems(PatternDetailsHelper.encodeProcessingPattern(
                 new GenericStack[]{new GenericStack(AEItemKey.of(Items.IRON_INGOT), 1)}, new GenericStack[]{new GenericStack(AEItemKey.of(Items.EMERALD), 1)}));
 
+        var water = appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER);
+        provider.getLogic().getPatternInv().addItems(PatternDetailsHelper.encodeProcessingPattern(
+                new GenericStack[]{new GenericStack(AEItemKey.of(Items.GOLD_INGOT), 1)}, new GenericStack[]{new GenericStack(water, 1000)}));
+
         var file = ServerQuestFile.INSTANCE;
         var chapter = new Chapter(53202, file, file.getDefaultChapterGroup());
         chapter.onCreated();
@@ -121,12 +136,17 @@ public final class AssemblyGameTest {
         var team = file.getOrCreateTeamData(UUID.randomUUID());
         var other = file.getOrCreateTeamData(UUID.randomUUID());
         test.assertTrue(bind(level.getServer(), team.getTeamId(), cpu), "CPU binding failed");
+        var factory = file.getOrCreateTeamData(UUID.randomUUID());
+        test.assertTrue(bind(level.getServer(), factory.getTeamId(), assembler), "Assembler binding failed");
         var type = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:completed_job"));
         var task = type.createTask(53204, quest);
         var intermediate = type.createTask(53205, quest);
         var tag = new CompoundTag();
         tag.putLong("count", 10);
         tag.putString("output", "minecraft:stick");
+        var manufactured = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:assembled_items")).createTask(53210, quest);
+        manufactured.readData(tag);
+        manufactured.onCreated();
         task.readData(tag);
         task.onCreated();
         tag.putString("output", "minecraft:oak_planks");
@@ -136,16 +156,45 @@ public final class AssemblyGameTest {
         tag.putString("output", "minecraft:emerald");
         external.readData(tag);
         external.onCreated();
+        var delivered = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:delivered_items")).createTask(53207, quest);
+        delivered.readData(tag);
+        delivered.onCreated();
+        var fluidDelivery = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:delivered_fluid")).createTask(53208, quest);
+        var fluidOrder = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:completed_fluid")).createTask(53209, quest);
+        tag.putLong("count", 2000);
+        tag.putString("output", "minecraft:water");
+        fluidDelivery.readData(tag);
+        fluidDelivery.onCreated();
+        fluidOrder.readData(tag);
+        fluidOrder.onCreated();
+        var fluidJobs = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:fluid_jobs")).createTask(53212, quest);
+        fluidJobs.readData(tag);
+        fluidJobs.onCreated();
+        var gateQuest = new Quest(53213, chapter);
+        gateQuest.onCreated();
+        var followQuest = new Quest(53214, chapter);
+        followQuest.onCreated();
+        followQuest.addDependency(gateQuest);
+        var gate = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:delivered_items")).createTask(53215, gateQuest);
+        var follow = type.createTask(53216, followQuest);
+        tag.putString("output", "minecraft:emerald");
+        tag.putLong("count", 1);
+        gate.readData(tag);
+        gate.onCreated();
+        follow.readData(tag);
+        follow.onCreated();
         file.refreshIDMap();
         class RejectingRequester implements ICraftingRequester {
             ICraftingLink link;
             long refused;
+            long limit;
             public appeng.api.networking.IGridNode getActionableNode() { return cpu.getCluster().getGrid().getPivot(); }
             public ImmutableSet<ICraftingLink> getRequestedJobs() { return link == null ? ImmutableSet.of() : ImmutableSet.of(link); }
             public void jobStateChange(ICraftingLink changed) {}
             public long insertCraftedItems(ICraftingLink request, appeng.api.stacks.AEKey key, long amount, Actionable action) {
-                if (action == Actionable.MODULATE) refused += amount;
-                return 0;
+                long accepted = Math.min(limit, amount);
+                if (action == Actionable.MODULATE) refused += amount - accepted;
+                return accepted;
             }
         }
         var reject = new RejectingRequester();
@@ -153,9 +202,88 @@ public final class AssemblyGameTest {
             boolean submitted;
             boolean processing;
             boolean acceptedExternal;
+            int phase;
+            boolean retry;
+            appeng.parts.p2p.MEP2PTunnelPart inbound;
+            appeng.parts.p2p.MEP2PTunnelPart outbound;
+            dev.ftb.mods.ftbquests.quest.task.Task uptime;
+            final net.minecraft.server.level.ServerPlayer observer = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
             int age;
             java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan> future;
             @Override public void run() {
+                if (phase == 4) {
+                    if (++age == 35) {
+                        var main = outbound.getGridNode().getGrid();
+                        var service = appeng.me.service.P2PService.get(main);
+                        short frequency = service.newFrequency();
+                        try {
+                            var set = appeng.parts.p2p.P2PTunnelPart.class.getDeclaredMethod("setOutput", boolean.class);
+                            set.setAccessible(true);
+                            set.invoke(outbound, true);
+                        } catch (ReflectiveOperationException e) {
+                            throw new AssertionError(e);
+                        }
+                        service.updateFreq(inbound, frequency);
+                        service.updateFreq(outbound, frequency);
+                    } else if (age == 115) {
+                        var main = outbound.getGridNode().getGrid();
+                        var carried = outbound.getExternalFacingNode().getGrid();
+                        test.assertTrue(main != carried && outbound.getExternalFacingNode().isActive()
+                                && outbound.getExternalFacingNode().getOwner() == outbound, "Expected a second active tunnel node");
+                        long channels = QuestweftAE2.tunnels(main, true);
+                        System.out.println("Questweft AE2 P2P outputs " + QuestweftAE2.tunnels(main, false) + "/"
+                                + QuestweftAE2.tunnels(carried, false) + " channels " + channels + "/" + QuestweftAE2.tunnels(carried, true));
+                        test.assertTrue(QuestweftAE2.tunnels(main, false) == 1 && QuestweftAE2.tunnels(carried, false) == 0
+                                && channels > 0 && QuestweftAE2.tunnels(carried, true) == 0, "P2P output attributed to both grids");
+                        com.mojang.logging.LogUtils.getLogger().info("Questweft AE2 multistage CPU completion passed");
+                        test.succeed();
+                    }
+                    return;
+                }
+                if (phase == 3) {
+                    uptime.submitTask(team, observer, ItemStack.EMPTY);
+                    if (++age == 50) {
+                        test.assertTrue(team.getProgress(uptime) > 0, "Branch uptime never started");
+                        var grid = cpu.getCluster().getGrid();
+                        test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 3, "Missing branch cell");
+                        test.assertTrue(QuestweftAE2.externalTargets(grid) == 1
+                                && grid.getActiveMachines(appeng.parts.storagebus.StorageBusPart.class).size() == 2,
+                                "Duplicate external barrel");
+                        test.setBlock(center.above(), Blocks.AIR);
+                    } else if (age == 100) {
+                        test.assertTrue(team.getProgress(uptime) == 0, "Island kept uptime");
+                        var grid = cpu.getCluster().getGrid();
+                        test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 2, "Split retained branch");
+                        test.setBlock(junction.south(), Blocks.AIR);
+                        cable(test, center.above());
+                    } else if (age == 150) {
+                        test.assertTrue(team.getProgress(uptime) > 0 && team.getProgress(uptime) <= 50, "Reconnected uptime");
+                        var grid = cpu.getCluster().getGrid();
+                        test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 3 && QuestweftAE2.externalTargets(grid) == 0,
+                                "Rejoined drive or removed external target");
+                        test.setBlock(center.above(2), Blocks.AIR);
+                    } else if (age == 200) {
+                        test.assertTrue(team.getProgress(uptime) == 0 && other.getProgress(uptime) == 0, "Removed drive kept uptime");
+                        uptime.deleteSelf();
+                        quest.deleteSelf();
+                        chapter.deleteSelf();
+                        bind(level.getServer(), team.getTeamId(), null);
+                        System.out.println("Questweft AE2 linked uptime reset on split and removal and restarted after reconnect");
+                        var grid = cpu.getCluster().getGrid();
+                        test.assertTrue(QuestweftAE2.cells(grid, "cells", null) == 2, "Removed drive retained");
+                        System.out.println("Questweft AE2 split merge removal 3/2/3/2 cells, two storage buses one barrel then zero");
+                        var p = center.south(6);
+                        test.setBlock(p.west(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+                        cable(test, p.east());
+                        inbound = cable(test, p).addPart(AEParts.ME_P2P_TUNNEL.asItem(), Direction.UP, null);
+                        outbound = cable(test, p.east(2)).addPart(AEParts.ME_P2P_TUNNEL.asItem(), Direction.UP, null);
+                        test.setBlock(p.above(), AEBlocks.CREATIVE_ENERGY_CELL.block());
+                        test.setBlock(p.east(2).above(), AEBlocks.DRIVE.block());
+                        phase = 4;
+                        age = 0;
+                    }
+                    return;
+                }
                 if (++age < 100) return;
                 var cluster = cpu.getCluster();
                 test.assertTrue(cluster != null && cluster.isActive(), "CPU offline");
@@ -165,6 +293,10 @@ public final class AssemblyGameTest {
                 var result = AEItemKey.of(Items.STICK);
                 var service = grid.getCraftingService();
                 if (age == 100) {
+                    var cellId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(installed.getItem()).toString();
+                    test.assertTrue(QuestweftAE2.cells(grid, "cells", MediumFilter.parse(cellId + "{Factory:1b}")) == 1
+                            && QuestweftAE2.cells(grid, "cells", MediumFilter.parse(cellId + "{Factory:0b}")) == 0
+                            && MediumFilter.parse(cellId + "{") == null, "Tagged cell filter");
                     test.assertTrue(input.getGridNode().isActive() && output.getGridNode().isActive(), "Buses offline");
                     for (int slot = 0; slot < sink.getContainerSize(); slot++)
                         sink.setItem(slot, new ItemStack(Items.STONE, 64));
@@ -186,6 +318,20 @@ public final class AssemblyGameTest {
                     output.tickingRequest(output.getGridNode(), 10);
                     test.assertTrue(sink.getItem(0).getCount() == 1 && storage.extract(diamond, 1, Actionable.SIMULATE, source) == 0,
                             "Circulation generated stock");
+                    var from = TestTanks.of(origin);
+                    var to = TestTanks.of(sink);
+                    from.setFluid(water.toStack(1000));
+                    to.setFluid(water.toStack(1000));
+                    output.getConfig().setStack(0, new GenericStack(water, 1));
+                    for (int i = 0; i < 16; i++) input.tickingRequest(input.getGridNode(), 10);
+                    output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(from.isEmpty() && storage.extract(water, 1000, Actionable.SIMULATE, source) == 1000, "Fluid import or full destination");
+                    to.setFluid(water.toStack(750));
+                    for (int i = 0; i < 4; i++) output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(to.getFluidAmount() == 1000 && storage.extract(water, 1000, Actionable.SIMULATE, source) == 750, "Partial fluid export");
+                    to.setFluid(net.minecraftforge.fluids.FluidStack.EMPTY);
+                    for (int i = 0; i < 16; i++) output.tickingRequest(output.getGridNode(), 10);
+                    test.assertTrue(to.getFluidAmount() == 750, "Fluid export retry");
                     return;
                 }
                 if (age == 101) {
@@ -193,6 +339,10 @@ public final class AssemblyGameTest {
                     long exports = BusTraffic.read(grid, appeng.parts.automation.ExportBusPart.class);
                     test.assertTrue(imports == 3 && exports == 3, "Bus counts " + imports + " / " + exports);
                     test.assertTrue(team.getProgress(task) == 0, "Gross traffic triggered job");
+                    long fluidIn = BusTraffic.read(grid, appeng.parts.automation.ImportBusPart.class, true);
+                    long fluidOut = BusTraffic.read(grid, appeng.parts.automation.ExportBusPart.class, true);
+                    test.assertTrue(fluidIn == 1000 && fluidOut == 1000, "Fluid histories " + fluidIn + "/" + fluidOut);
+                    System.out.println("Questweft AE2 fluid barrel full partial retry 1000 mB each direction and 3 items each");
                     host.removePart(input);
                     host.removePart(output);
                     sink.clearContent();
@@ -255,6 +405,10 @@ public final class AssemblyGameTest {
                         var request = service.submitJob(processingPlan, reject, cluster, true, source);
                         test.assertTrue(request.successful(), "Processing submission rejected");
                         reject.link = request.link();
+                        var tag = new CompoundTag();
+                        cluster.craftingLogic.writeToNBT(tag);
+                        test.assertTrue(tag.getString("questweft:processing_pattern").startsWith("questweft_ae2:pattern/"), "Missing pattern key");
+                        System.out.println("Questweft AE2 processing key " + tag.getString("questweft:processing_pattern"));
                         acceptedExternal = true;
                     } catch (Exception error) {
                         throw new AssertionError(error);
@@ -262,7 +416,87 @@ public final class AssemblyGameTest {
                     return;
                 }
                 var emerald = AEItemKey.of(Items.EMERALD);
+                if (phase == 2) {
+                    if (cluster.craftingLogic.getWaitingFor(water) < 1000) return;
+                    test.assertTrue(cluster.craftingLogic.insert(water, 1000, Actionable.SIMULATE) == 125
+                            && team.getProgress(fluidDelivery) == 0 && team.getProgress(fluidOrder) == 0, "Fluid simulation credited");
+                    test.assertTrue(cluster.craftingLogic.insert(water, 500, Actionable.MODULATE) == 125
+                            && team.getProgress(fluidDelivery) == 125 && team.getProgress(fluidOrder) == 0
+                            && team.getProgress(fluidJobs) == 0, "Partial fluid offer");
+                    test.assertTrue(cluster.craftingLogic.insert(water, 500, Actionable.MODULATE) == 125, "Wrong fluid acceptance");
+                    test.assertTrue(team.getProgress(fluidDelivery) == 250 && team.getProgress(fluidOrder) == 1000
+                            && team.getProgress(delivered) == 2 && team.getProgress(external) == 3, "Delivery confused with order");
+                    test.assertTrue(other.getProgress(fluidDelivery) == 0 && other.getProgress(fluidOrder) == 0
+                            && other.getProgress(delivered) == 0, "Other team delivery");
+                    test.assertTrue(cluster.craftingLogic.insert(water, 1000, Actionable.MODULATE) == 0
+                            && team.getProgress(fluidDelivery) == 250 && team.getProgress(fluidOrder) == 1000, "Duplicate fluid completion");
+                    System.out.println("Questweft AE2 three item orders two accepted items and 1000 mB CPU order 250 mB requester acceptance across two same-tick offers");
+                    test.assertTrue(factory.getProgress(manufactured) == 8 && team.getProgress(manufactured) == 0
+                            && factory.getProgress(task) == 0, "CPU and assembler team attribution");
+                    System.out.println("Questweft AE2 CPU and assembler distinct teams 8 sticks manufactured");
+                    gate.deleteSelf();
+                    follow.deleteSelf();
+                    followQuest.deleteSelf();
+                    gateQuest.deleteSelf();
+                    manufactured.deleteSelf();
+                    delivered.deleteSelf();
+                    test.assertTrue(team.getProgress(fluidJobs) == 1 && other.getProgress(fluidJobs) == 0, "Fluid job count");
+                    System.out.println("Questweft AE2 one completed fluid job on the CPU team only");
+                    fluidJobs.deleteSelf();
+                    fluidOrder.deleteSelf();
+                    fluidDelivery.deleteSelf();
+                    external.deleteSelf();
+                    task.deleteSelf();
+                    intermediate.deleteSelf();
+                    bind(level.getServer(), team.getTeamId(), null);
+                    bind(level.getServer(), factory.getTeamId(), null);
+                    phase = 3;
+                    age = 0;
+                    cable(test, center.above());
+                    test.setBlock(center.above(2), AEBlocks.DRIVE.block());
+                    var branch = (DriveBlockEntity)level.getBlockEntity(test.absolutePos(center.above(2)));
+                    branch.getInternalInventory().addItems(AEItems.ITEM_CELL_1K.stack());
+                    test.assertTrue(bind(level.getServer(), team.getTeamId(), branch), "Branch binding failed");
+                    uptime = TaskTypes.TYPES.get(ResourceLocation.parse("questweft_ae2:online")).createTask(53211, quest);
+                    var config = new CompoundTag();
+                    config.putLong("threshold", 1);
+                    config.putInt("duration", 200);
+                    uptime.readData(config);
+                    uptime.onCreated();
+                    file.refreshIDMap();
+                    test.setBlock(junction.south(), Blocks.BARREL);
+                    cable(test, junction.east());
+                    var second = cable(test, junction.east().south());
+                    test.assertTrue(host.addPart(AEParts.STORAGE_BUS.asItem(), Direction.SOUTH, null) != null
+                            && second.addPart(AEParts.STORAGE_BUS.asItem(), Direction.WEST, null) != null,
+                            "External bus placement");
+                    return;
+                }
                 if (cluster.craftingLogic.getWaitingFor(emerald) == 0) return;
+                if (phase == 1) {
+                    test.assertTrue(cluster.craftingLogic.insert(emerald, 1, Actionable.SIMULATE) == 1
+                            && team.getProgress(delivered) == (retry ? 1 : 0), "Simulated delivery counted");
+                    test.assertTrue(cluster.craftingLogic.insert(emerald, 1, Actionable.MODULATE) == 1
+                            && team.getProgress(delivered) == (retry ? 2 : 1) && team.getProgress(external) == (retry ? 3 : 2), "Accepted delivery missed");
+                    test.assertTrue(team.getProgress(gate) == 1 && team.getProgress(follow) == (retry ? 1 : 0),
+                            "Delivery unlocked and credited its own CPU completion");
+                    if (!retry) {
+                        test.assertTrue(storage.insert(AEItemKey.of(Items.IRON_INGOT), 1, Actionable.MODULATE, source) == 1, "Third iron");
+                        future = service.beginCraftingCalculation(level, () -> new MachineSource(grid::getPivot), emerald,
+                                1, CalculationStrategy.REPORT_MISSING_ITEMS);
+                        retry = true;
+                        acceptedExternal = false;
+                        return;
+                    }
+                    System.out.println("Questweft AE2 accepted delivery gate, dependent CPU progress 0 then 1, open CPU progress 2 then 3");
+                    test.assertTrue(storage.insert(AEItemKey.of(Items.GOLD_INGOT), 1, Actionable.MODULATE, source) == 1, "Gold");
+                    future = service.beginCraftingCalculation(level, () -> new MachineSource(grid::getPivot), water,
+                            1000, CalculationStrategy.REPORT_MISSING_ITEMS);
+                    phase = 2;
+                    reject.limit = 125;
+                    acceptedExternal = false;
+                    return;
+                }
                 test.assertTrue(receiver.getItem(0).is(Items.IRON_INGOT), "External input did not reach barrel");
                 test.setBlock(center.east(2), Blocks.AIR);
                 test.assertTrue(cluster.craftingLogic.insert(emerald, 1, Actionable.SIMULATE) == 0 && team.getProgress(external) == 0,
@@ -274,14 +508,13 @@ public final class AssemblyGameTest {
                 test.assertTrue(cluster.craftingLogic.insert(emerald, 1, Actionable.MODULATE) == 0 && team.getProgress(external) == 1,
                         "Duplicate CPU completion");
                 System.out.println("Questweft AE2 external pattern manual fulfillment rejecting requester passed");
-                external.deleteSelf();
-                task.deleteSelf();
-                intermediate.deleteSelf();
-                quest.deleteSelf();
-                chapter.deleteSelf();
-                bind(level.getServer(), team.getTeamId(), null);
-                com.mojang.logging.LogUtils.getLogger().info("Questweft AE2 multistage CPU completion passed");
-                test.succeed();
+                test.assertTrue(team.getProgress(delivered) == 0, "Rejected delivery credited");
+                test.assertTrue(storage.insert(AEItemKey.of(Items.IRON_INGOT), 1, Actionable.MODULATE, source) == 1, "Second iron");
+                future = service.beginCraftingCalculation(level, () -> new MachineSource(grid::getPivot), emerald,
+                        1, CalculationStrategy.REPORT_MISSING_ITEMS);
+                phase = 1;
+                reject.limit = 1;
+                acceptedExternal = false;
             }
         });
     }

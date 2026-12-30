@@ -50,6 +50,8 @@ abstract class AssemblerCompletion {
             Object operation = new Object();
             Processing.record((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:assembly",
                     operation, recipe, input, output);
+            Processing.recordUnits((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:assembled_items",
+                    operation, recipe, input, output);
             if (questweft$pushed) {
                 Processing.record((MolecularAssemblerBlockEntity) (Object) this, "questweft_ae2:requested_assembly",
                         operation, recipe, input, output);
