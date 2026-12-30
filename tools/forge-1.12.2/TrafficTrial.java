@@ -151,8 +151,11 @@ public final class TrafficTrial {
     private static void drive(WorldServer world, BlockPos pos, boolean filled) {
         world.setBlockState(pos, AEApi.instance().definitions().blocks().drive().maybeBlock().get().getDefaultState());
         TileDrive drive = (TileDrive)world.getTileEntity(pos);
-        if (filled) check(drive.getInternalInventory().insertItem(0,
-                AEApi.instance().definitions().items().cell1k().maybeStack(1).get(), false).isEmpty(), "cell");
+        if (filled) {
+            ItemStack stack = AEApi.instance().definitions().items().cell1k().maybeStack(1).get();
+            if (pos.equals(ROOT)) stack.setStackDisplayName("Alpha");
+            check(drive.getInternalInventory().insertItem(0, stack, false).isEmpty(), "cell");
+        }
     }
 
     private static void inspectSide(WorldServer world, BlockPos pos, int expected) throws Exception {
@@ -177,6 +180,12 @@ public final class TrafficTrial {
             check(read(metric, present) == expected && read(metric, "") == expected, "installed " + metric);
             check(read(metric, absent) == (metric.equals("cell_percent") ? -1 : 0), "absent " + metric);
         }
+        String named = present + "{display:{Name:Alpha}}";
+        check(read("cells", named) == 1 && read("cell_capacity", named) == 1024, "named cell");
+        check(read("cells", present + "{display:{Name:Beta}}") == 0, "different cell");
+        for (String metric : new String[]{"cells", "cell_capacity", "cell_used", "cell_percent"})
+            check(read(metric, present + "{bad") == -1, "malformed NBT " + metric);
+        System.out.println("TRIAL named cell Alpha=1 bytes=1024 Beta=0 malformed=-1");
         System.out.println("TRIAL valid installed=" + present + " absent=" + absent + " wildcard=all");
     }
 

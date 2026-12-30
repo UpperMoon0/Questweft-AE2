@@ -14,6 +14,15 @@ import appeng.tile.storage.TileDrive;
 import appeng.parts.p2p.PartP2PTunnel;
 import appeng.parts.automation.PartImportBus;
 import appeng.parts.automation.PartExportBus;
+import appeng.parts.AEBasePart;
+import appeng.parts.misc.PartStorageBus;
+import appeng.fluids.parts.PartFluidStorageBus;
+import appeng.api.storage.data.IAEStack;
+import appeng.me.storage.MEInventoryHandler;
+import appeng.container.implementations.ContainerWirelessTerm;
+import appeng.helpers.WirelessTerminalGuiObject;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.entity.player.EntityPlayerMP;
 import appeng.fluids.parts.PartFluidImportBus;
 import appeng.fluids.parts.PartFluidExportBus;
 import net.minecraft.item.Item;
@@ -66,9 +75,8 @@ public final class LegacyMetrics {
             IItemStorageChannel channel = appeng.api.AEApi.instance().storage().getStorageChannel(IItemStorageChannel.class);
             IAEItemStack key = channel.createStack(query);
             if (key == null) return -1;
-            IAEItemStack result = net.<IStorageGrid>getCache(IStorageGrid.class)
-                    .getInventory(channel).getStorageList().findPrecise(key);
-            return result == null ? 0L : result.getStackSize();
+            return SAMPLES.get(net, tile.getWorld().getTotalWorldTime(), "item/" + filter,
+                    () -> stock(net, channel, key, false));
         }, LegacyMetrics::network);
         Metrics.register(event, ID + ":fluid_stock", "minecraft:items/bucket_water", (tile, filter) -> {
             IGrid net = network(tile);
@@ -78,9 +86,8 @@ public final class LegacyMetrics {
             IFluidStorageChannel channel = appeng.api.AEApi.instance().storage().getStorageChannel(IFluidStorageChannel.class);
             IAEFluidStack key = channel.createStack(query);
             if (key == null) return -1;
-            IAEFluidStack result = net.<IStorageGrid>getCache(IStorageGrid.class)
-                    .getInventory(channel).getStorageList().findPrecise(key);
-            return result == null ? 0L : result.getStackSize();
+            return SAMPLES.get(net, tile.getWorld().getTotalWorldTime(), "fluid/" + filter,
+                    () -> stock(net, channel, key, true));
         }, LegacyMetrics::network);
         shared(event, "controller", g -> g.<IPathingGrid>getCache(IPathingGrid.class).getControllerState() == ControllerState.CONTROLLER_ONLINE ? 1 : 0);
         shared(event, "channels", LegacyMetrics::channels);
@@ -94,6 +101,8 @@ public final class LegacyMetrics {
             return TickSamples.free(flags.contains(GridFlags.CANNOT_CARRY), flags.contains(GridFlags.DENSE_CAPACITY),
                     ((GridNode)node).usedChannels());
         }, tile -> tile);
+        shared(event, "external_targets", LegacyMetrics::targets);
+        shared(event, "wireless_clients", LegacyMetrics::clients);
         shared(event, "wireless", g -> count(g, m -> m instanceof IWirelessAccessPoint));
         shared(event, "importers", g -> count(g, m -> m instanceof PartImportBus || m instanceof PartFluidImportBus));
         shared(event, "exporters", g -> count(g, m -> m instanceof PartExportBus || m instanceof PartFluidExportBus));
@@ -102,10 +111,11 @@ public final class LegacyMetrics {
             Metrics.register(event, ID + ":" + key, "minecraft:items/quartz", (tile, filter) -> {
                 IGrid grid = network(tile);
                 if (grid == null) return -1;
-                if (!StockFilter.cell(filter, LegacyMetrics::registeredCell)) return -1;
-                Item item = filter.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(filter));
+                MediumFilter selection = MediumFilter.parse(filter);
+                if (selection == null || !StockFilter.cell(selection.id, LegacyMetrics::registeredCell)) return -1;
+                Item item = selection.id.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation(selection.id));
                 return SAMPLES.get(grid, tile.getWorld().getTotalWorldTime(), key + "/" + filter,
-                        () -> cells(grid, key, item));
+                        () -> cells(grid, key, item, selection));
             }, LegacyMetrics::network);
         }
         Metrics.register(event, ID + ":patterns", "minecraft:items/quartz", (tile, filter) -> {
@@ -178,6 +188,63 @@ public final class LegacyMetrics {
         return total;
     }
 
+    private static long clients(IGrid grid) {
+        long total = 0;
+        for (EntityPlayerMP player : grid.getPivot().getWorld().getMinecraftServer().getPlayerList().getPlayers()) {
+            if (!(player.openContainer instanceof ContainerWirelessTerm)) continue;
+            ContainerWirelessTerm terminal = (ContainerWirelessTerm) player.openContainer;
+            if (!terminal.isValidContainer() || !(terminal.getTarget() instanceof WirelessTerminalGuiObject)) continue;
+            WirelessTerminalGuiObject gui = (WirelessTerminalGuiObject)terminal.getTarget();
+            if (!gui.rangeCheck()) continue;
+            IGridNode node = gui.getActionableNode();
+            if (node != null && node.isActive() && node.getGrid() == grid) total++;
+        }
+        return total;
+    }
+
+    private static TileEntity target(AEBasePart bus) {
+        TileEntity host = bus.getTile();
+        return host == null || host.isInvalid() ? null
+                : ExternalViews.target(host.getWorld(), host.getPos().offset(bus.getSide().getFacing()));
+    }
+
+    private static long targets(IGrid grid) {
+        java.util.Set<TileEntity> targets = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (IGridNode node : grid.getNodes()) {
+            if (!node.isActive() || !(node.getMachine() instanceof PartStorageBus
+                    || node.getMachine() instanceof PartFluidStorageBus)) continue;
+            TileEntity target = target((AEBasePart)node.getMachine());
+            if (target != null && !target.isInvalid()) targets.add(target);
+        }
+        return targets.size();
+    }
+
+    private static <T extends IAEStack<T>> long visible(MEInventoryHandler<T> handler, IStorageChannel<T> channel, T key) {
+        if (handler == null || !handler.getAccess().hasPermission(appeng.api.config.AccessRestriction.READ)) return -1;
+        T result = handler.getAvailableItems(channel.createList()).findPrecise(key);
+        return result == null ? 0 : result.getStackSize();
+    }
+
+    private static <T extends IAEStack<T>> long stock(IGrid grid, IStorageChannel<T> channel, T key, boolean fluid) {
+        T result = grid.<IStorageGrid>getCache(IStorageGrid.class).getInventory(channel).getStorageList().findPrecise(key);
+        ExternalViews views = new ExternalViews();
+        for (IGridNode node : grid.getNodes()) {
+            if (!node.isActive() || !(fluid ? node.getMachine() instanceof PartFluidStorageBus
+                    : node.getMachine() instanceof PartStorageBus)) continue;
+            AEBasePart bus = (AEBasePart)node.getMachine();
+            TileEntity tile = target(bus);
+            if (tile == null) return -1;
+            EnumFacing face = bus.getSide().getFacing().getOpposite();
+            views.add(tile, face, fluid, () -> {
+                if (fluid) return visible(((PartFluidStorageBus)bus).getInternalHandler(),
+                        appeng.api.AEApi.instance().storage().getStorageChannel(IFluidStorageChannel.class), (IAEFluidStack)key);
+                return visible(((PartStorageBus)bus).getInternalHandler(),
+                        appeng.api.AEApi.instance().storage().getStorageChannel(IItemStorageChannel.class), (IAEItemStack)key);
+            });
+        }
+        return views.stock(result == null ? 0 : result.getStackSize());
+    }
+
     private static boolean registeredCell(String filter) {
         ResourceLocation id = new ResourceLocation(filter);
         if (!ForgeRegistries.ITEMS.containsKey(id)) return false;
@@ -185,7 +252,7 @@ public final class LegacyMetrics {
         return item != null && appeng.api.AEApi.instance().registries().cell().isCellHandled(new ItemStack(item));
     }
 
-    private static long cells(IGrid grid, String metric, Item item) {
+    private static long cells(IGrid grid, String metric, Item item, MediumFilter selection) {
         CellTotals<Item> totals = new CellTotals<>(item);
         IStorageChannel<?>[] channels = {
                 appeng.api.AEApi.instance().storage().getStorageChannel(IItemStorageChannel.class),
@@ -201,7 +268,9 @@ public final class LegacyMetrics {
                     if (inventory instanceof ICellInventoryHandler) {
                         ICellInventoryHandler<?> cell = (ICellInventoryHandler<?>)inventory;
                         if (cell.getCellInv() != null) {
-                            totals.include(cell.getCellInv().getItemStack().getItem(),
+                            ItemStack stack = cell.getCellInv().getItemStack();
+                            if (!selection.matches(stack.getTagCompound())) continue;
+                            totals.include(stack.getItem(),
                                     cell.getCellInv().getTotalBytes(), cell.getCellInv().getUsedBytes());
                             continue;
                         }

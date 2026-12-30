@@ -30,3 +30,11 @@ A cell selector now checks the registry item and rv6 `ICellRegistry.isCellHandle
 Use the same runner with the third argument `fluids`. The fixture installs a real 1k fluid cell, an ME fluid import bus and a water-filtered fluid export bus. Two note blocks expose 4000 mB Forge tanks. Each tick the test reads the registered `imported_fluid` and `exported_fluid` probes and requires both item flows to stay at zero.
 
 The [initial failure and repeat](fluids.txt) use identical adapter and core JARs. The first test assumed all 1500 mB would import by tick 350. It failed with 875 mB still in the source, 625 in storage and 12500 mB-ticks measured. The repeated fixture offers 250 mB within the same interval. A full destination accepted zero. Freeing 125 mB allowed half to export, then freeing another 125 allowed the remainder. Moving 125 back into the input caused another import and export. The final destination held 4000 mB, the source and cell were empty, and summing the sliding windows yielded 7500 mB-ticks each way, exactly 375 mB observed over 20 ticks per transfer. The smaller trial covers conservation and attribution only. It does not establish a sustained throughput limit.
+
+## Optional cell NBT and shared storage
+
+The [later topology run](cell-nbt.txt) used the same settings with core `d48b2f5b`. Both drives held identical 1k item cell types. Only the first was named Alpha. The selector `appliedenergistics2:storage_cell_1k{display:{Name:Alpha}}` yielded one cell and 1024 bytes. A different name gave zero. Omitting the tag still gave both. A malformed compound returned -1 for count, usage, capacity and percentage. All split, merge and replacement assertions passed. The module passed 25 JVM tests.
+
+Use an optional SNBT compound immediately after the registry ID for a subset match against the cell stack's stored tag. Additional tag fields are allowed. Numeric tag types must match. The complete selector is limited to 512 characters. This selects existing per-stack data and does not invent a recipe or a storage tier.
+
+See the [two-provider shared chest](shared-chest.md) for repeated storage buses on one target and the corresponding RS external storage checks. That trial checked idle wireless clients only.

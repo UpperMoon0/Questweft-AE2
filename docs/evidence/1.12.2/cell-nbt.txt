@@ -1,0 +1,41 @@
+e7f7fbf6caaf6206dbd958fb8f9185f874a405289e62ae3e97209b455a89fb1a  mods/applied-energistics-2-223794.jar
+623fc574f0227fec6cc9e26c3879a605f9b4499c0078ff085291901a5495a6ac  mods/ftb-library-237167.jar
+3f6a674ac0d8678fd0b127e6930199f32848fe47d1689e44c72976bfb24c7385  mods/ftb-quests-289412.jar
+cdffbb810f75db50afce9681374f0604e4c1ed2dcfe768cff5b4e17d5384166b  mods/item-filters-309674.jar
+d48b2f5bb1fee25772370427e7850e1d6c89abeb76f2143f9d6b71fc191f8405  mods/questweft-forge-1.12.2-0.0.1.jar
+463d1e20253b47595aa202aa3e7281f517e6ac3ee6017332d73f9f2618433ffd  mods/questweft_ae2-forge-1.12.2-0.0.1.jar
+86b210e8a2b9be1b6a59beee9d4b51ab1e0f64b763d836519beb43a690fdde6f  mods/trial.jar
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=150 x=8 cells=2 bytes=2048
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cells minecraft:diamond=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cells appliedenergistics2:view_cell=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cells minecraft:air=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cells test:absent=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cells bad!=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_capacity minecraft:diamond=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_capacity appliedenergistics2:view_cell=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_capacity minecraft:air=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_capacity test:absent=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_capacity bad!=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_used minecraft:diamond=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_used appliedenergistics2:view_cell=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_used minecraft:air=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_used test:absent=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_used bad!=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_percent minecraft:diamond=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_percent appliedenergistics2:view_cell=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_percent minecraft:air=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_percent test:absent=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:176]: TRIAL cell_percent bad!=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:188]: TRIAL named cell Alpha=1 bytes=1024 Beta=0 malformed=-1
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:filters:189]: TRIAL valid installed=appliedenergistics2:storage_cell_1k absent=appliedenergistics2:fluid_storage_cell_4k wildcard=all
+[04:43:16] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=150 x=10 cells=2 bytes=2048
+[04:43:22] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=250 x=8 cells=1 bytes=1024
+[04:43:22] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=250 x=10 cells=1 bytes=1024
+[04:43:26] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=350 x=8 cells=2 bytes=2048
+[04:43:26] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=350 x=10 cells=2 bytes=2048
+[04:43:31] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=450 x=8 cells=1 bytes=1024
+[04:43:36] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=550 x=10 cells=1 bytes=1024
+[04:43:36] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:topology:229]: TRIAL retired=-1
+[04:43:41] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=650 x=8 cells=2 bytes=2048
+[04:43:41] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:inspectSide:164]: TRIAL topology tick=650 x=10 cells=2 bytes=2048
+[04:43:41] [Server thread/INFO] [STDOUT]: [dev.nstut.questweft.acceptance.TrafficTrial:topology:236]: TRIAL PASS
