@@ -16,13 +16,14 @@ Each column represents one loader build. See [dependency pins and testing status
 | `delivered_fluid` | No | No | Yes | Yes |
 | `imported_fluid`, `exported_fluid` | Yes | No | Yes | Yes |
 | `fluid_jobs`, `completed_fluid`, `assembled_items`, `delivered_items` | No | No | Yes | No |
-| `adhoc_free`, `wireless_clients`, `external_targets` | No | No | Yes | No |
+| `adhoc_free`, `wireless_clients` | No | No | Yes | No |
+| `external_targets` | No | Yes | Yes | No |
 | `peak_channel_percent` | No | No | Yes | Yes |
 | `p2p_channels` | No | Yes | Yes | Yes |
 | `wireless_users` | No | Yes | No | Yes |
 | `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
 | `peak_channel_use`, `least_free_channels` | Yes | No | No | No |
-| Total | 32 | 34 | 40 | 36 |
+| Total | 32 | 35 | 40 | 36 |
 
 On [Forge 1.20.1](evidence/1.20.1/README.md), link the CPU for orders and receipts. In the server trial one completed bucket of water scored one `fluid_jobs`, 1,000 mB of `completed_fluid` and only 250 mB of `delivered_fluid`. For an unambiguous external root, the processing filter can use `questweft_ae2:pattern/<uuid>`, derived from the encoded pattern tag. A manually supplied result can qualify. To require manufactured units, link the molecular assembler and use `assembled_items` instead.
 
@@ -31,6 +32,8 @@ For `peak_channel_percent` on Forge 1.20.1, link an active endpoint and leave th
 On [Forge 1.12.2](../forge-1.12.2/README.md#cable-bottlenecks), link a live endpoint and leave the filter empty. A standard cable using two of eight channels reads 25% and has six spare. The highest utilization and fewest free channels may come from different cables. Both readings are unavailable without a qualifying cable or with channels disabled. A low load does not guarantee space along a route. For `p2p`, the [paired-grid trial](evidence/1.12.2/traffic.md#me-tunnel-ownership) counts each linked output on its carrier grid only.
 
 On [Forge 1.12.2](evidence/1.12.2/topology.md#physical-fluid-trial), use `imported_fluid` and `exported_fluid` with no filter. The trailing 20 completed ticks measure gross mB. A full receiver accepted zero. Freeing 125 mB twice allowed 250 mB to leave. Recirculating 125 mB raised each transfer total to 375 mB over the trial.
+
+For Forge 1.16.5 `external_targets`, link a grid endpoint and leave the filter blank. [Two storage buses facing one barrel](evidence/1.16.5/README.md#shared-barrel-and-medium-identity) measured one target, then zero after removal and one after replacement. The [wireless trial](evidence/1.16.5/wireless/README.md) measured one user with a terminal open and zero after it closed.
 
 On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For Forge 1.20.1 and NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
