@@ -66,6 +66,8 @@ To require four installed 1K item cells, select `cells`, minimum 4, and the vers
 
 Use the same filter for `cell_percent` with maximum 79 to keep those cells below 80% utilization. A large cell of another type cannot dilute their utilization. Zero matching capacity makes this reading unavailable. Leaving the filter empty includes all supported types. Legacy handlers that hide the cell stack count only in the unfiltered total.
 
+On Forge 1.20.1 a cell item ID can include an SNBT subset. The [filter trial](evidence/1.20.1/README.md#order-filters-and-tag-validation) checks quoted text containing an @ sign, malformed tags and trailing syntax. Keep the filter within 512 characters and 16 levels of nesting. CPU order and delivery tasks discard unsupported input selectors. Assembly tasks can still use input and recipe filters.
+
 On NeoForge 1.21.1 the [cell component example](../neoforge-1.21.1/examples/components.snbt) restricts a cell selection using vanilla component syntax. Plain cell IDs match any components. Invalid filters produce an unavailable reading, even at a zero threshold.
 
 Bus traffic measures gross movement. A loop can satisfy that goal. Use assembler crafts for production. A busy CPU alone cannot prove completion.
