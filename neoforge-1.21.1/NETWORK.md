@@ -133,3 +133,14 @@ and output. The later link callback carries the key and accepted amount.
 A shared ME buffer does not preserve an individual stack's origin across those
 callbacks. The adapter therefore retains distinct production and delivery
 tasks. A concurrent manual insertion cannot establish a machine recipe.
+
+### Live wireless client
+
+[The offline TCP trial](tools/wireless/README.md) ran the 0.0.1 adapter
+jars on NeoForge 21.1.240 with AE2 19.2.20 and RS 2.0.13. A single WeftA
+client opened MEStorageScreen with a charged, linked terminal. FTB
+`wireless_users` returned 0 before use, 1 during the open menu and 0 after
+closing. It stayed at zero while the client used an RS grid. A second
+team on an independent grid received no credit throughout. See the
+[server and client excerpts and jar hashes](tools/wireless/results.txt).
+The controls were automated in a development runtime.
