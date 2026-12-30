@@ -2,6 +2,8 @@
 
 ## 0.0.1 · Unreleased
 
+- Added peak cable utilization and minimum spare channels on Forge 1.12.2. Detached hosts no longer supply readings, and ME tunnel outputs count only on the carrier grid.
+
 - Documented Forge 1.16.5 requester acceptance, channel use, wireless sessions and measured fluid transfers.
 
 - Added [NeoForge 1.21.1 delivery and grid readings](neoforge-1.21.1/NETWORK.md), including separate counts for finished fluid jobs and accepted mB.

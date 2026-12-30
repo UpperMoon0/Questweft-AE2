@@ -67,6 +67,8 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 | `online` | ME network online |
 | `controller` | Formed ME controller |
 | `channels` | Channels used |
+| `peak_channel_use` | Highest active cable utilization on 1.12.2 (%) |
+| `least_free_channels` | Fewest spare channels on an active cable on 1.12.2 |
 | `local_channels` | Free channels on bound node |
 | `devices` | Active ME nodes |
 | `cpu_count` | Active crafting CPUs |
@@ -90,7 +92,7 @@ Use the namespace `questweft_ae2`. Item stock and patterns require a registered 
 | `imported_items` | Items imported during the previous 20 ticks |
 | `exported_items` | Items exported during the previous 20 ticks |
 
-Bind an active drive to measure all active ME drives on the grid. Leave the filter blank for all types or enter a cell item ID such as `ae2:item_storage_cell_1k` to restrict counts, byte totals and utilization. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Free channels refer to the bound node. Infinite channel mode disables both channel readings. Power and smoothed average drain truncate fractional units.
+Bind an active drive to measure all active ME drives on the grid. Leave the filter blank for all types or enter a cell item ID such as `ae2:item_storage_cell_1k` to restrict counts, byte totals and utilization. Cell count includes installed cells with a live handler. Byte totals include only basic cells and account for per-type overhead. CPU bytes refer to the largest individual active CPU. Co-processors are summed across active CPUs. P2P counts active outputs with active matching inputs. Use `local_channels` for the bound node. On Forge 1.12.2 the [cable chapter](forge-1.12.2/README.md#cable-bottlenecks) measures the whole grid. Link a device on the carrier grid for tunnel outputs. Infinite channel mode disables cable capacity readings. Power and smoothed average drain truncate fractional units.
 
 Percentages round down. Zero capacity has no utilization. Network stock includes exposed external storage. Bus, importer, exporter and wireless counts describe active infrastructure. A running job can stall or be cancelled. Network snapshots cannot certify production, transfers, delivery or completed autocrafting.
 

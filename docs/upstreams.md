@@ -4,7 +4,7 @@ This matrix tracks reviewed upstream source and binary availability. An upstream
 
 | Minecraft | Loader | Upstream tag and artifact | Questweft status |
 |---|---|---|---|
-| 1.12.2 | Forge | [rv6.stable.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/c483bd17f50957ac25e9af3b71a82845086ffe35) · [CurseForge 2747063](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/2747063) | [Experimental adapter](../forge-1.12.2/README.md), game checks pending |
+| 1.12.2 | Forge | [rv6.stable.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/c483bd17f50957ac25e9af3b71a82845086ffe35) · [CurseForge 2747063](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/2747063) | [Experimental adapter](../forge-1.12.2/README.md), [dedicated chest and tunnel checks](evidence/1.12.2/traffic.md) |
 | 1.16.5 | Forge | [v8.4.7](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/b45c590639a0ed0e6dd2cd60a3263b4546cd53c5) · [appeng:appliedenergistics2:8.4.7](https://modmaven.dev/appeng/appliedenergistics2/8.4.7/appliedenergistics2-8.4.7.jar) | [Experimental adapter](../forge-1.16.5/README.md), native editor processing fields round-tripped, [integrated factory scenario](../forge-1.16.5/README.md#integrated-factory-test) passed in a combined development client |
 | 1.20.1 | Forge | [forge/v15.4.12](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/5a544ce4aa4d51a1e92a21d316bb89c4a5f4a75a) · [QRpVsqDI](https://modrinth.com/mod/ae2/version/QRpVsqDI) | [Forge target](../forge-1.20.1/README.md), Gradle build, unit tests, two-network and multistage CPU GameTests passed |
 | 1.21.1 | NeoForge | [neoforge/v19.2.20](https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/ef54477d756dca07800904777b3b4b1f400f4bcb) · [7Ac6mXbf](https://modrinth.com/mod/ae2/version/7Ac6mXbf) | Network lifecycle, dispatched assembler retry and multistage CPU tested |
@@ -39,7 +39,7 @@ On Forge 1.20.1, a processing pattern sends iron to a barrel. The test removes t
 
 ## Remaining acceptance scope
 
-The 1.12.2 transfer hooks have binary contract coverage. Physical endpoint acceptance on that release is outstanding. In-session task restoration does not cover a process restart. Additional pack tests must cover chunk unload during active work, proxy exposure of one backing inventory across mods, uptime after topology changes and independent player synchronization.
+The 1.12.2 transfer hooks have binary contract coverage. The [dedicated server](evidence/1.12.2/traffic.md) also exercised real devices facing vanilla chests. In-session task restoration does not cover a process restart. Additional pack tests must cover chunk unload during active work, proxy exposure of one backing inventory across mods, uptime after topology changes and independent player synchronization.
 
 ## Network identity across versions
 

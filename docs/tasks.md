@@ -17,7 +17,10 @@ Each column represents one loader build. See [dependency pins and testing status
 | `peak_channel_percent` | No | No | No | Yes |
 | `p2p_channels`, `wireless_users` | No | Yes | No | Yes |
 | `imported_fluids`, `exported_fluids`, `accepted_output`, `channel_peak` | No | Yes | No | No |
-| Total | 28 | 34 | 28 | 36 |
+| `peak_channel_use`, `least_free_channels` | Yes | No | No | No |
+| Total | 30 | 34 | 28 | 36 |
+
+On [Forge 1.12.2](../forge-1.12.2/README.md#cable-bottlenecks), link a live endpoint and leave the filter empty. A standard cable using two of eight channels reads 25% and has six spare. The highest utilization and fewest free channels may come from different cables. Both readings are unavailable without a qualifying cable or with channels disabled. A low load does not guarantee space along a route. For `p2p`, the [paired-grid trial](evidence/1.12.2/traffic.md#me-tunnel-ownership) counts each linked output on its carrier grid only.
 
 On [Forge 1.16.5](evidence/1.16.5/README.md), leave the fluid traffic filter empty. Import measures source drains and export measures accepted fills. The 20 completed ticks include recirculated fluid. The trial moved 1,000 mB and circulated another 300 mB, recording 1,300 mB in each direction. For NeoForge use the singular IDs `imported_fluid` and `exported_fluid`.
 
